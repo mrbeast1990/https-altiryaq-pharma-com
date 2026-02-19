@@ -20,7 +20,7 @@ const ComingSoonSection = () => {
               <ShoppingCart className="h-8 w-8 text-primary" />
             </div>
 
-            <Badge className="bg-pharmacy-gold-light text-pharmacy-gold border-pharmacy-gold/30 mb-4 text-sm px-4 py-1">
+            <Badge className="bg-pharmacy-gold-light text-pharmacy-gold border-pharmacy-gold/30 mb-4 text-lg md:text-xl px-6 py-2">
               Soon – قريبًا
             </Badge>
 
