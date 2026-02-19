@@ -1,5 +1,6 @@
 import { MessageCircle, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import logo from "@/assets/logo.png";
 
 const WHATSAPP_URL = "https://wa.me/218915938155";
 
@@ -14,10 +15,7 @@ const HeroSection = () => {
       <div className="absolute bottom-10 right-10 w-48 h-48 bg-primary/8 rounded-full blur-2xl" />
 
       <div className="container relative z-10 text-center animate-fade-in">
-        <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold mb-6">
-          <span className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-          صيدلية الترياق الشافي
-        </div>
+        <img src={logo} alt="صيدلية الترياق الشافي" className="h-24 md:h-32 w-auto mx-auto mb-6" />
 
         <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-foreground leading-tight mb-6">
           صحتك أولويتنا
@@ -26,7 +24,7 @@ const HeroSection = () => {
         </h1>
 
         <p className="text-muted-foreground text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-          صيدليتنا تقدم أفضل الخدمات والأدوية الأصلية مع سرعة وثقة في التوصيل.
+          نحن صيدليتكم الموثوقة في أجدابيا، نقدم أفضل الخدمات الصيدلانية والاستشارات الطبية مع فريق من الصيادلة المؤهلين. نفخر بخدمة مجتمعنا بأعلى معايير الجودة والاحترافية.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
