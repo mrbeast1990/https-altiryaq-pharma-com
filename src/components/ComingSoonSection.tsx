@@ -21,7 +21,7 @@ const ComingSoonSection = () => {
             <img 
               src={logo} 
               alt="" 
-              className="absolute inset-0 m-auto w-3/4 h-3/4 object-contain opacity-10 pointer-events-none select-none"
+              className="absolute top-2 bottom-4 left-0 right-0 mx-auto w-full h-[calc(100%-1.5rem)] object-contain opacity-10 pointer-events-none select-none"
             />
 
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
