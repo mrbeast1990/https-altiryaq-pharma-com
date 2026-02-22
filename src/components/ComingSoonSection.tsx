@@ -2,6 +2,7 @@ import { ShoppingCart, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useScrollAnimation } from "@/hooks/use-scroll-animation";
+import logo from "@/assets/logo.png";
 
 const WHATSAPP_URL = "https://wa.me/218915938155?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A3%D9%86%20%D9%8A%D8%AA%D9%85%20%D8%A5%D8%A8%D9%84%D8%A7%D8%BA%D9%8A%20%D8%B9%D9%86%D8%AF%20%D8%A5%D8%B7%D9%84%D8%A7%D9%82%20%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86";
 
@@ -15,6 +16,13 @@ const ComingSoonSection = () => {
           <div className="bg-background rounded-2xl border border-border/50 p-8 md:p-10 shadow-md text-center relative overflow-hidden">
             {/* Decorative */}
             <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-l from-pharmacy-gold via-pharmacy-gold-light to-pharmacy-gold" />
+            
+            {/* Background logo watermark */}
+            <img 
+              src={logo} 
+              alt="" 
+              className="absolute inset-0 m-auto w-3/4 h-3/4 object-contain opacity-10 pointer-events-none select-none"
+            />
 
             <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
               <ShoppingCart className="h-8 w-8 text-primary" />
