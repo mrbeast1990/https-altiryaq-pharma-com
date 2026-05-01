@@ -1,10 +1,9 @@
-import { ShoppingCart, MessageCircle } from "lucide-react";
+import { ShoppingCart, ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useScrollAnimation } from "@/hooks/use-scroll-animation";
+import { Link } from "react-router-dom";
 import logo from "@/assets/logo.png";
-
-const WHATSAPP_URL = "https://wa.me/218915938155?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A3%D9%86%20%D9%8A%D8%AA%D9%85%20%D8%A5%D8%A8%D9%84%D8%A7%D8%BA%D9%8A%20%D8%B9%D9%86%D8%AF%20%D8%A5%D8%B7%D9%84%D8%A7%D9%82%20%D8%AE%D8%AF%D9%85%D8%A9%20%D8%A7%D9%84%D8%B7%D9%84%D8%A8%20%D8%A3%D9%88%D9%86%D9%84%D8%A7%D9%8A%D9%86";
 
 const ComingSoonSection = () => {
   const { ref, isVisible } = useScrollAnimation();
@@ -28,23 +27,24 @@ const ComingSoonSection = () => {
               <ShoppingCart className="h-8 w-8 text-primary" />
             </div>
 
-            <Badge className="bg-pharmacy-gold-light text-pharmacy-gold border-pharmacy-gold/30 mb-4 text-lg md:text-xl px-6 py-2">
-              Soon – قريبًا
+            <Badge className="bg-primary/10 text-primary border-primary/30 mb-4 text-lg md:text-xl px-6 py-2">
+              متاح الآن
             </Badge>
 
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-4">
-              طلب الأدوية والمنتجات – قريبًا
+              الترياق ستور – طلب الأدوية أونلاين
             </h2>
 
             <p className="text-muted-foreground leading-relaxed mb-8 max-w-lg mx-auto">
-              نحن نعمل على إطلاق خدمة الطلب أونلاين لتسهيل وصول أدويتك بسرعة وأمان.
+              تصفّح منتجاتنا، أضف ما تحتاج للسلة، وأرسل طلبك مباشرة عبر واتساب ليصلك أينما كنت.
             </p>
 
             <Button asChild size="lg" className="bg-primary hover:bg-primary/90 gap-2 text-base">
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="h-5 w-5" />
-                أبلغني عند الإطلاق
-              </a>
+              <Link to="/store">
+                <ShoppingCart className="h-5 w-5" />
+                ادخل الترياق ستور
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
             </Button>
           </div>
         </div>
