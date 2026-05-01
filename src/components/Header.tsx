@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Menu, X, MessageCircle, Phone, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
 import logo from "@/assets/logo.png";
 
 const navLinks = [
   { label: "الرئيسية", href: "#hero" },
   { label: "من نحن", href: "#about" },
   { label: "خدماتنا", href: "#services" },
-  { label: "طلب الأدوية", href: "#order" },
+  { label: "الترياق ستور", href: "/store", external: true },
   { label: "تواصل معنا", href: "#contact" },
 ];
 
@@ -58,13 +59,15 @@ const Header = () => {
           {/* Desktop Nav */}
           <nav className="hidden md:flex items-center gap-6">
             {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors"
-              >
-                {link.label}
-              </a>
+              link.external ? (
+                <Link key={link.href} to={link.href} className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} className="text-sm font-medium text-foreground/80 hover:text-primary transition-colors">
+                  {link.label}
+                </a>
+              )
             ))}
           </nav>
 
@@ -94,14 +97,15 @@ const Header = () => {
         <div className="md:hidden bg-card border-t border-border animate-fade-in">
           <nav className="container py-4 flex flex-col gap-3">
             {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="text-sm font-medium text-foreground/80 hover:text-primary py-2"
-                onClick={() => setMobileOpen(false)}
-              >
-                {link.label}
-              </a>
+              link.external ? (
+                <Link key={link.href} to={link.href} className="text-sm font-medium text-foreground/80 hover:text-primary py-2" onClick={() => setMobileOpen(false)}>
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.href} href={link.href} className="text-sm font-medium text-foreground/80 hover:text-primary py-2" onClick={() => setMobileOpen(false)}>
+                  {link.label}
+                </a>
+              )
             ))}
             <div className="flex items-center gap-3 pt-2 border-t border-border">
               <Button asChild size="sm" className="bg-primary hover:bg-primary/90 gap-2 flex-1">
