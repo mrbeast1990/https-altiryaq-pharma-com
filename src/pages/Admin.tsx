@@ -20,6 +20,7 @@ interface Product {
   id: string; name: string; description: string | null; price: number;
   original_price: number | null; stock: number; in_stock: boolean;
   image_url: string | null; category_id: string | null; is_featured: boolean;
+  display_order: number;
 }
 
 const Admin = () => {
@@ -63,8 +64,8 @@ const Admin = () => {
     if (target < 0 || target >= products.length) return;
     const a = products[index];
     const b = products[target];
-    const ao = (a as any).display_order ?? index;
-    const bo = (b as any).display_order ?? target;
+    const ao = a.display_order ?? index;
+    const bo = b.display_order ?? target;
     const { error: e1 } = await supabase.from("products").update({ display_order: bo }).eq("id", a.id);
     const { error: e2 } = await supabase.from("products").update({ display_order: ao }).eq("id", b.id);
     if (e1 || e2) {
