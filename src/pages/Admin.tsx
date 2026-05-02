@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert } from "lucide-react";
+import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown } from "lucide-react";
 
 interface Category { id: string; name: string; slug: string; display_order: number; }
 interface Product {
@@ -42,6 +42,21 @@ const Admin = () => {
   };
 
   useEffect(() => { if (isAdmin) loadData(); }, [isAdmin]);
+
+  const moveCategory = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= categories.length) return;
+    const a = categories[index];
+    const b = categories[target];
+    // Swap display_order values
+    const { error: e1 } = await supabase.from("categories").update({ display_order: b.display_order }).eq("id", a.id);
+    const { error: e2 } = await supabase.from("categories").update({ display_order: a.display_order }).eq("id", b.id);
+    if (e1 || e2) {
+      toast({ title: "خطأ في الترتيب", description: (e1 || e2)?.message, variant: "destructive" });
+      return;
+    }
+    loadData();
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -143,8 +158,16 @@ const Admin = () => {
               <Card className="p-12 text-center text-muted-foreground">لا توجد فئات بعد.</Card>
             ) : (
               <div className="grid gap-2">
-                {categories.map((c) => (
+                {categories.map((c, idx) => (
                   <Card key={c.id} className="p-3 flex items-center gap-2">
+                    <div className="flex flex-col gap-1">
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0" disabled={idx === 0} onClick={() => moveCategory(idx, -1)}>
+                        <ArrowUp className="h-3 w-3" />
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0" disabled={idx === categories.length - 1} onClick={() => moveCategory(idx, 1)}>
+                        <ArrowDown className="h-3 w-3" />
+                      </Button>
+                    </div>
                     <div className="flex-1">
                       <p className="font-semibold">{c.name}</p>
                       <p className="text-xs text-muted-foreground">{c.slug} · ترتيب: {c.display_order}</p>
