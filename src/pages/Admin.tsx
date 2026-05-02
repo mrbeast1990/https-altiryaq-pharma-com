@@ -35,7 +35,7 @@ const Admin = () => {
   const loadData = async () => {
     const [c, p] = await Promise.all([
       supabase.from("categories").select("*").order("display_order"),
-      supabase.from("products").select("*").order("created_at", { ascending: false }),
+      supabase.from("products").select("*").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
     ]);
     if (c.data) setCategories(c.data);
     if (p.data) setProducts(p.data as Product[]);
@@ -51,6 +51,22 @@ const Admin = () => {
     // Swap display_order values
     const { error: e1 } = await supabase.from("categories").update({ display_order: b.display_order }).eq("id", a.id);
     const { error: e2 } = await supabase.from("categories").update({ display_order: a.display_order }).eq("id", b.id);
+    if (e1 || e2) {
+      toast({ title: "خطأ في الترتيب", description: (e1 || e2)?.message, variant: "destructive" });
+      return;
+    }
+    loadData();
+  };
+
+  const moveProduct = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= products.length) return;
+    const a = products[index];
+    const b = products[target];
+    const ao = (a as any).display_order ?? index;
+    const bo = (b as any).display_order ?? target;
+    const { error: e1 } = await supabase.from("products").update({ display_order: bo }).eq("id", a.id);
+    const { error: e2 } = await supabase.from("products").update({ display_order: ao }).eq("id", b.id);
     if (e1 || e2) {
       toast({ title: "خطأ في الترتيب", description: (e1 || e2)?.message, variant: "destructive" });
       return;
@@ -119,8 +135,16 @@ const Admin = () => {
               <Card className="p-12 text-center text-muted-foreground">لا توجد منتجات بعد. أضف أول منتج.</Card>
             ) : (
               <div className="grid gap-3">
-                {products.map((p) => (
+                {products.map((p, idx) => (
                   <Card key={p.id} className="p-4 flex gap-3 items-center">
+                    <div className="flex flex-col gap-1">
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0" disabled={idx === 0} onClick={() => moveProduct(idx, -1)}>
+                        <ArrowUp className="h-3 w-3" />
+                      </Button>
+                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0" disabled={idx === products.length - 1} onClick={() => moveProduct(idx, 1)}>
+                        <ArrowDown className="h-3 w-3" />
+                      </Button>
+                    </div>
                     <div className="w-16 h-16 bg-muted rounded overflow-hidden flex-shrink-0">
                       {p.image_url && <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />}
                     </div>
