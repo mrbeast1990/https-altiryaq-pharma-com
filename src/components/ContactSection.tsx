@@ -7,7 +7,7 @@ const WHATSAPP_URL = "https://wa.me/218915938155";
 const contactInfo = [
   { icon: Phone, label: "رقم الهاتف", value: "0915938155", href: "tel:+218915938155" },
   { icon: MessageCircle, label: "واتساب", value: "تواصل معنا", href: WHATSAPP_URL },
-  { icon: MapPin, label: "العنوان", value: "بنغازي – المنطقة الشرقية – شارع رئيسي", href: null },
+  { icon: MapPin, label: "العنوان", value: "أجدابيا - الخويطة - حي 7 أكتوبر - طريق المزدوج تحت الكوبري - مقابل محل الشامل للهاتف", href: "https://maps.app.goo.gl/ECmvmaR8GadESRhG6?g_st=ac" },
   { icon: Clock, label: "ساعات العمل", value: "السبت – الخميس: 8 صباحًا – 10 مساءً", href: null },
 ];
 
