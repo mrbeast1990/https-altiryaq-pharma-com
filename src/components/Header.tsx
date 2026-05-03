@@ -28,10 +28,15 @@ const Header = () => {
               <Phone className="h-3.5 w-3.5" />
               <span>0915938155</span>
             </a>
-            <div className="flex items-center gap-1.5">
+            <a
+              href="https://maps.app.goo.gl/ECmvmaR8GadESRhG6?g_st=ac"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 hover:text-primary transition-colors"
+            >
               <MapPin className="h-3.5 w-3.5" />
-              <span>أجدابيا - حي 7 أكتوبر - طريق مزدوج تحت الكوبري</span>
-            </div>
+              <span>أجدابيا - الخويطة - حي 7 أكتوبر - طريق المزدوج تحت الكوبري - مقابل محل الشامل للهاتف</span>
+            </a>
           </div>
           <div className="flex items-center gap-3">
             <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" aria-label="فيسبوك" className="hover:text-primary transition-colors">
