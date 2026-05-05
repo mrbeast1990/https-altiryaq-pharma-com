@@ -22,13 +22,14 @@ export const useAuth = () => {
             .eq("user_id", sess.user.id)
             .eq("role", "admin")
             .maybeSingle();
-          setIsAdmin(!!data);
+          const adminFlag = !!data;
+          setIsAdmin(adminFlag);
           const { data: prof } = await supabase
             .from("profiles")
             .select("status")
             .eq("user_id", sess.user.id)
             .maybeSingle();
-          setIsApproved(prof?.status === "approved");
+          setIsApproved(adminFlag || prof?.status === "approved");
         }, 0);
       } else {
         setIsAdmin(false);
@@ -47,13 +48,16 @@ export const useAuth = () => {
           .eq("user_id", sess.user.id)
           .eq("role", "admin")
           .maybeSingle()
-          .then(({ data }) => setIsAdmin(!!data));
-        supabase
-          .from("profiles")
-          .select("status")
-          .eq("user_id", sess.user.id)
-          .maybeSingle()
-          .then(({ data }) => setIsApproved(data?.status === "approved"));
+          .then(({ data }) => {
+            const adminFlag = !!data;
+            setIsAdmin(adminFlag);
+            supabase
+              .from("profiles")
+              .select("status")
+              .eq("user_id", sess.user.id)
+              .maybeSingle()
+              .then(({ data: prof }) => setIsApproved(adminFlag || prof?.status === "approved"));
+          });
       }
     });
 
