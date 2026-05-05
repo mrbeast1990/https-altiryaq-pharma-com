@@ -4,10 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowRight, MapPin } from "lucide-react";
 import logo from "@/assets/logo.png";
 
 const Auth = () => {
@@ -15,6 +16,33 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  const requestLocation = () =>
+    new Promise<{ lat: number; lng: number }>((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error("المتصفح لا يدعم تحديد الموقع"));
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        (err) => reject(err),
+        { enableHighAccuracy: true, timeout: 15000 }
+      );
+    });
+
+  const handleGetLocation = async () => {
+    setLocating(true);
+    try {
+      const c = await requestLocation();
+      setCoords(c);
+      toast({ title: "تم تحديد موقعك" });
+    } catch (e: any) {
+      toast({ title: "تعذر تحديد الموقع", description: e.message, variant: "destructive" });
+    }
+    setLocating(false);
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -37,11 +65,34 @@ const Auth = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!fullName.trim() || !phone.trim() || !address.trim()) {
+      toast({ title: "جميع الحقول مطلوبة", variant: "destructive" });
+      return;
+    }
+    let location = coords;
+    if (!location) {
+      try {
+        location = await requestLocation();
+        setCoords(location);
+      } catch {
+        toast({ title: "يجب السماح بتحديد الموقع لإكمال التسجيل", variant: "destructive" });
+        return;
+      }
+    }
     setLoading(true);
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${window.location.origin}/admin` },
+      options: {
+        emailRedirectTo: `${window.location.origin}/`,
+        data: {
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          latitude: String(location.lat),
+          longitude: String(location.lng),
+        },
+      },
     });
     setLoading(false);
     if (error) {
@@ -49,7 +100,7 @@ const Auth = () => {
     } else {
       toast({
         title: "تم إنشاء الحساب",
-        description: "تواصل مع المسؤول لمنحك صلاحية الإدارة.",
+        description: "حسابك قيد المراجعة. ستظهر لك الأسعار بعد موافقة الإدارة.",
       });
     }
   };
@@ -88,6 +139,18 @@ const Auth = () => {
           <TabsContent value="signup">
             <form onSubmit={handleSignUp} className="space-y-4">
               <div className="space-y-2">
+                <Label htmlFor="name-up">الاسم الكامل *</Label>
+                <Input id="name-up" required value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={100} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="phone-up">رقم الهاتف *</Label>
+                <Input id="phone-up" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="addr-up">العنوان التفصيلي *</Label>
+                <Textarea id="addr-up" required value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} rows={2} />
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="email-up">البريد الإلكتروني</Label>
                 <Input id="email-up" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
@@ -95,10 +158,22 @@ const Auth = () => {
                 <Label htmlFor="pw-up">كلمة المرور (6 أحرف فأكثر)</Label>
                 <Input id="pw-up" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
+              <Button type="button" variant="outline" className="w-full gap-2" onClick={handleGetLocation} disabled={locating}>
+                {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
+                {coords ? `تم تحديد الموقع ✓` : "تحديد الموقع الجغرافي *"}
+              </Button>
+              {coords && (
+                <p className="text-xs text-muted-foreground text-center">
+                  {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                </p>
+              )}
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 إنشاء حساب
               </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                * بعد التسجيل ينتظر حسابك موافقة الإدارة لعرض الأسعار.
+              </p>
             </form>
           </TabsContent>
         </Tabs>
