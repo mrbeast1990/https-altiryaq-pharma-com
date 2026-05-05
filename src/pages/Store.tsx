@@ -227,9 +227,13 @@ const ProductCard = ({ product, onAdd, canSeePrice, authed }: { product: Product
               <Plus className="h-4 w-4" />
             </Button>
           </div>
+        ) : authed ? (
+          <Button size="sm" disabled className="mt-auto w-full text-xs">
+            حسابك قيد المراجعة
+          </Button>
         ) : (
-          <Button asChild={!authed} size="sm" className="mt-auto w-full text-xs" onClick={authed ? onAdd : undefined}>
-            {authed ? <span>حسابك قيد المراجعة</span> : <Link to="/auth">سجل بياناتك لعرض الأسعار</Link>}
+          <Button asChild size="sm" className="mt-auto w-full text-xs">
+            <Link to="/auth">سجل بياناتك لعرض الأسعار</Link>
           </Button>
         )}
       </div>
