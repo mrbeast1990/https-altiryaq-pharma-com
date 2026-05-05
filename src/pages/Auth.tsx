@@ -46,7 +46,7 @@ const Auth = () => {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) navigate("/admin");
+      if (session) navigate("/store");
     });
   }, [navigate]);
 
@@ -59,7 +59,7 @@ const Auth = () => {
       toast({ title: "خطأ في تسجيل الدخول", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "تم تسجيل الدخول بنجاح" });
-      navigate("/admin");
+      navigate("/store");
     }
   };
 
