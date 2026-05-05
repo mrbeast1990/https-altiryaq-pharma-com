@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown } from "lucide-react";
+import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown, MapPin, Check, X } from "lucide-react";
 
 interface Category { id: string; name: string; slug: string; display_order: number; }
 interface Product {
@@ -22,24 +22,39 @@ interface Product {
   image_url: string | null; category_id: string | null; is_featured: boolean;
   display_order: number;
 }
+interface Profile {
+  id: string; user_id: string; full_name: string | null; phone: string | null;
+  address: string | null; latitude: number | null; longitude: number | null;
+  status: "pending" | "approved" | "rejected"; created_at: string;
+}
 
 const Admin = () => {
   const navigate = useNavigate();
   const { user, isAdmin, loading } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
 
   const loadData = async () => {
-    const [c, p] = await Promise.all([
+    const [c, p, pr] = await Promise.all([
       supabase.from("categories").select("*").order("display_order"),
       supabase.from("products").select("*").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
+      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
     ]);
     if (c.data) setCategories(c.data);
     if (p.data) setProducts(p.data as Product[]);
+    if (pr.data) setProfiles(pr.data as Profile[]);
+  };
+
+  const setUserStatus = async (id: string, status: "approved" | "pending" | "rejected") => {
+    const { error } = await supabase.from("profiles").update({ status }).eq("id", id);
+    if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "تم تحديث حالة المستخدم" });
+    loadData();
   };
 
   useEffect(() => { if (isAdmin) loadData(); }, [isAdmin]);
@@ -126,6 +141,7 @@ const Admin = () => {
           <TabsList>
             <TabsTrigger value="products">المنتجات ({products.length})</TabsTrigger>
             <TabsTrigger value="categories">الفئات ({categories.length})</TabsTrigger>
+            <TabsTrigger value="users">المستخدمون ({profiles.filter(p => p.status === 'pending').length})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="products" className="space-y-4">
@@ -206,6 +222,53 @@ const Admin = () => {
                     }}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="users" className="space-y-4">
+            {profiles.length === 0 ? (
+              <Card className="p-12 text-center text-muted-foreground">لا يوجد مستخدمون مسجلون.</Card>
+            ) : (
+              <div className="grid gap-3">
+                {profiles.map((u) => (
+                  <Card key={u.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between flex-wrap gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold">{u.full_name || "—"}</p>
+                          <Badge variant={u.status === "approved" ? "default" : u.status === "pending" ? "secondary" : "destructive"}>
+                            {u.status === "approved" ? "مقبول" : u.status === "pending" ? "معلق" : "مرفوض"}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">📞 {u.phone || "—"}</p>
+                        <p className="text-sm text-muted-foreground">📍 {u.address || "—"}</p>
+                        {u.latitude != null && u.longitude != null && (
+                          <a
+                            href={`https://maps.google.com/?q=${u.latitude},${u.longitude}`}
+                            target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs text-primary mt-1"
+                          >
+                            <MapPin className="h-3 w-3" />
+                            {u.latitude.toFixed(5)}, {u.longitude.toFixed(5)}
+                          </a>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        {u.status !== "approved" && (
+                          <Button size="sm" onClick={() => setUserStatus(u.id, "approved")} className="gap-1">
+                            <Check className="h-3 w-3" />قبول
+                          </Button>
+                        )}
+                        {u.status !== "rejected" && (
+                          <Button size="sm" variant="destructive" onClick={() => setUserStatus(u.id, "rejected")} className="gap-1">
+                            <X className="h-3 w-3" />رفض
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   </Card>
                 ))}
               </div>

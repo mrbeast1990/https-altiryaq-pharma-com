@@ -10,6 +10,7 @@ import { ShoppingCart, Plus, Search, ArrowRight, Tag, Package } from "lucide-rea
 import CartSheet from "@/components/CartSheet";
 import logo from "@/assets/logo.png";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 interface Category {
   id: string;
@@ -31,6 +32,7 @@ interface Product {
 }
 
 const Store = () => {
+  const { user, isApproved, loading: authLoading } = useAuth();
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [activeCat, setActiveCat] = useState<string>("all");
@@ -59,6 +61,8 @@ const Store = () => {
   const featured = products.filter((p) => p.is_featured).slice(0, 3);
 
   const handleAdd = (p: Product) => {
+    if (!user) { window.location.href = "/auth"; return; }
+    if (!isApproved) { toast({ title: "حسابك قيد المراجعة", description: "ستتمكن من الإضافة بعد موافقة الإدارة", variant: "destructive" }); return; }
     if (!p.in_stock) {
       toast({ title: "غير متوفر حالياً", variant: "destructive" });
       return;
@@ -127,7 +131,7 @@ const Store = () => {
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {featured.map((p) => (
-                <ProductCard key={p.id} product={p} onAdd={() => handleAdd(p)} />
+                <ProductCard key={p.id} product={p} onAdd={() => handleAdd(p)} canSeePrice={isApproved} authed={!!user} />
               ))}
             </div>
           </section>
@@ -172,7 +176,7 @@ const Store = () => {
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {filtered.map((p) => (
-              <ProductCard key={p.id} product={p} onAdd={() => handleAdd(p)} />
+              <ProductCard key={p.id} product={p} onAdd={() => handleAdd(p)} canSeePrice={isApproved} authed={!!user} />
             ))}
           </div>
         )}
@@ -183,7 +187,7 @@ const Store = () => {
   );
 };
 
-const ProductCard = ({ product, onAdd }: { product: Product; onAdd: () => void }) => {
+const ProductCard = ({ product, onAdd, canSeePrice, authed }: { product: Product; onAdd: () => void; canSeePrice: boolean; authed: boolean }) => {
   const hasDiscount = product.original_price && Number(product.original_price) > Number(product.price);
   return (
     <Card className="overflow-hidden flex flex-col hover:shadow-lg transition-shadow">
@@ -209,19 +213,29 @@ const ProductCard = ({ product, onAdd }: { product: Product; onAdd: () => void }
         {product.description && (
           <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{product.description}</p>
         )}
-        <div className="mt-auto flex items-end justify-between gap-2">
-          <div className="flex flex-col">
-            <span className="font-bold text-primary">{Number(product.price).toFixed(2)} د.ل</span>
-            {hasDiscount && (
-              <span className="text-xs text-muted-foreground line-through">
-                {Number(product.original_price).toFixed(2)} د.ل
-              </span>
-            )}
+        {canSeePrice ? (
+          <div className="mt-auto flex items-end justify-between gap-2">
+            <div className="flex flex-col">
+              <span className="font-bold text-primary">{Number(product.price).toFixed(2)} د.ل</span>
+              {hasDiscount && (
+                <span className="text-xs text-muted-foreground line-through">
+                  {Number(product.original_price).toFixed(2)} د.ل
+                </span>
+              )}
+            </div>
+            <Button size="sm" onClick={onAdd} disabled={!product.in_stock} className="h-8 w-8 p-0">
+              <Plus className="h-4 w-4" />
+            </Button>
           </div>
-          <Button size="sm" onClick={onAdd} disabled={!product.in_stock} className="h-8 w-8 p-0">
-            <Plus className="h-4 w-4" />
+        ) : authed ? (
+          <Button size="sm" disabled className="mt-auto w-full text-xs">
+            حسابك قيد المراجعة
           </Button>
-        </div>
+        ) : (
+          <Button asChild size="sm" className="mt-auto w-full text-xs">
+            <Link to="/auth">سجل بياناتك لعرض الأسعار</Link>
+          </Button>
+        )}
       </div>
     </Card>
   );
