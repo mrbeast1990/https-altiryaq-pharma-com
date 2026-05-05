@@ -6,6 +6,7 @@ export const useAuth = () => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,9 +23,16 @@ export const useAuth = () => {
             .eq("role", "admin")
             .maybeSingle();
           setIsAdmin(!!data);
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("status")
+            .eq("user_id", sess.user.id)
+            .maybeSingle();
+          setIsApproved(prof?.status === "approved");
         }, 0);
       } else {
         setIsAdmin(false);
+        setIsApproved(false);
       }
     });
 
@@ -40,11 +48,17 @@ export const useAuth = () => {
           .eq("role", "admin")
           .maybeSingle()
           .then(({ data }) => setIsAdmin(!!data));
+        supabase
+          .from("profiles")
+          .select("status")
+          .eq("user_id", sess.user.id)
+          .maybeSingle()
+          .then(({ data }) => setIsApproved(data?.status === "approved"));
       }
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  return { user, session, isAdmin, loading };
+  return { user, session, isAdmin, isApproved, loading };
 };
