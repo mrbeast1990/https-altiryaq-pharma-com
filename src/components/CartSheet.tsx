@@ -5,7 +5,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useCart } from "@/contexts/CartContext";
 import { Trash2, Plus, Minus, MessageCircle, ShoppingBag } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
 import { toast } from "@/hooks/use-toast";
 
@@ -20,11 +22,27 @@ const customerSchema = z.object({
 
 const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) => {
   const { items, updateQty, removeItem, total, clear } = useCart();
+  const { user } = useAuth();
   const [step, setStep] = useState<"cart" | "checkout">("cart");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("profiles")
+      .select("full_name, phone, address")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        setName((prev) => prev || data.full_name || "");
+        setPhone((prev) => prev || data.phone || "");
+        setAddress((prev) => prev || data.address || "");
+      });
+  }, [user]);
 
   const handleSend = () => {
     const parsed = customerSchema.safeParse({ name, phone, address, notes });
