@@ -40,6 +40,13 @@ const Store = () => {
   const [cartOpen, setCartOpen] = useState(false);
   const { addItem, count } = useCart();
 
+  // Require login to access the store at all
+  useEffect(() => {
+    if (!authLoading && !user) {
+      window.location.replace("/auth");
+    }
+  }, [authLoading, user]);
+
   useEffect(() => {
     (async () => {
       const [catsRes, prodsRes] = await Promise.all([
@@ -59,6 +66,14 @@ const Store = () => {
   });
 
   const featured = products.filter((p) => p.is_featured).slice(0, 3);
+
+  if (authLoading || !user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background font-cairo" dir="rtl">
+        <p className="text-muted-foreground">جاري التحقق من تسجيل الدخول...</p>
+      </div>
+    );
+  }
 
   const handleAdd = (p: Product) => {
     if (!user) { window.location.href = "/auth"; return; }
