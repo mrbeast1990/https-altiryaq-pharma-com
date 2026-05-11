@@ -267,9 +267,10 @@ const Admin = () => {
       <main className="container py-6">
         <Tabs defaultValue="products">
           <TabsList>
-            <TabsTrigger value="products">المنتجات ({products.length})</TabsTrigger>
+            <TabsTrigger value="products">المنتجات ({productsCount})</TabsTrigger>
             <TabsTrigger value="categories">الفئات ({categories.length})</TabsTrigger>
-            <TabsTrigger value="users">المستخدمون ({profiles.filter(p => p.status === 'pending').length})</TabsTrigger>
+            <TabsTrigger value="users">المستخدمون ({pendingUsersCount})</TabsTrigger>
+            <TabsTrigger value="orders">الطلبات ({newOrdersCount})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="products" className="space-y-4">
