@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown, MapPin, Check, X } from "lucide-react";
+import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown, MapPin, Check, X, Download, ChevronLeft, ChevronRight, Package, Eye } from "lucide-react";
+import * as XLSX from "xlsx";
 
 interface Category { id: string; name: string; slug: string; display_order: number; }
 interface Product {
@@ -27,6 +28,16 @@ interface Profile {
   address: string | null; latitude: number | null; longitude: number | null;
   status: "pending" | "approved" | "rejected"; created_at: string;
 }
+interface OrderItem { id: string; name: string; price: number; quantity: number; subtotal: number; }
+interface Order {
+  id: string; user_id: string;
+  customer_name: string; customer_phone: string; customer_address: string;
+  notes: string | null; total: number; items: OrderItem[];
+  status: "new" | "processing" | "completed" | "cancelled";
+  created_at: string;
+}
+
+const PAGE_SIZE = 20;
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -34,30 +45,147 @@ const Admin = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  // Counts for pagination
+  const [productsCount, setProductsCount] = useState(0);
+  const [profilesCount, setProfilesCount] = useState(0);
+  const [ordersCount, setOrdersCount] = useState(0);
+  const [newOrdersCount, setNewOrdersCount] = useState(0);
+  const [pendingUsersCount, setPendingUsersCount] = useState(0);
+
+  // Pagination state per tab
+  const [productsPage, setProductsPage] = useState(0);
+  const [usersPage, setUsersPage] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(0);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
 
+  const loadCategories = async () => {
+    const { data } = await supabase.from("categories").select("*").order("display_order");
+    if (data) setCategories(data);
+  };
+
+  const loadProducts = async (page = productsPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("products")
+      .select("*", { count: "exact" })
+      .order("display_order", { ascending: true })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setProducts(data as Product[]);
+    if (count !== null) setProductsCount(count);
+  };
+
+  const loadUsers = async (page = usersPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setProfiles(data as Profile[]);
+    if (count !== null) setProfilesCount(count);
+    const { count: pending } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending");
+    if (pending !== null) setPendingUsersCount(pending);
+  };
+
+  const loadOrders = async (page = ordersPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("orders")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setOrders(data as unknown as Order[]);
+    if (count !== null) setOrdersCount(count);
+    const { count: nc } = await supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "new");
+    if (nc !== null) setNewOrdersCount(nc);
+  };
+
   const loadData = async () => {
-    const [c, p, pr] = await Promise.all([
-      supabase.from("categories").select("*").order("display_order"),
-      supabase.from("products").select("*").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-    ]);
-    if (c.data) setCategories(c.data);
-    if (p.data) setProducts(p.data as Product[]);
-    if (pr.data) setProfiles(pr.data as Profile[]);
+    await Promise.all([loadCategories(), loadProducts(0), loadUsers(0), loadOrders(0)]);
+    setProductsPage(0); setUsersPage(0); setOrdersPage(0);
+  };
+
+  useEffect(() => { if (isAdmin) loadProducts(productsPage); }, [productsPage]);
+  useEffect(() => { if (isAdmin) loadUsers(usersPage); }, [usersPage]);
+  useEffect(() => { if (isAdmin) loadOrders(ordersPage); }, [ordersPage]);
+
+  const updateOrderStatus = async (id: string, status: Order["status"]) => {
+    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+    if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "تم تحديث حالة الطلب" });
+    loadOrders();
+  };
+
+  const deleteOrder = async (id: string) => {
+    if (!confirm("حذف هذا الطلب نهائياً؟")) return;
+    const { error } = await supabase.from("orders").delete().eq("id", id);
+    if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "تم الحذف" });
+    loadOrders();
+  };
+
+  const exportOrders = async () => {
+    const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    if (!data || data.length === 0) { toast({ title: "لا توجد طلبات للتصدير" }); return; }
+    const rows = (data as unknown as Order[]).map((o) => ({
+      "رقم الطلب": o.id,
+      "اسم العميل": o.customer_name,
+      "الهاتف": o.customer_phone,
+      "العنوان": o.customer_address,
+      "ملاحظات": o.notes ?? "",
+      "الإجمالي (د.ل)": Number(o.total),
+      "الحالة": o.status,
+      "المنتجات": (o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(" | "),
+      "التاريخ": new Date(o.created_at).toLocaleString("ar-LY"),
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "الطلبات");
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const exportUsers = async () => {
+    const { data } = await supabase.from("profiles").select("*").order("created_at", { ascending: false });
+    if (!data || data.length === 0) { toast({ title: "لا يوجد مستخدمون للتصدير" }); return; }
+    const rows = (data as Profile[]).map((u) => ({
+      "الاسم": u.full_name ?? "",
+      "الهاتف": u.phone ?? "",
+      "العنوان": u.address ?? "",
+      "خط العرض": u.latitude ?? "",
+      "خط الطول": u.longitude ?? "",
+      "الحالة": u.status,
+      "تاريخ التسجيل": new Date(u.created_at).toLocaleString("ar-LY"),
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "المستخدمون");
+    XLSX.writeFile(wb, `users-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const setUserStatus = async (id: string, status: "approved" | "pending" | "rejected") => {
     const { error } = await supabase.from("profiles").update({ status }).eq("id", id);
     if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
     toast({ title: "تم تحديث حالة المستخدم" });
-    loadData();
+    loadUsers();
   };
 
-  useEffect(() => { if (isAdmin) loadData(); }, [isAdmin]);
+  useEffect(() => { if (isAdmin) { loadCategories(); } }, [isAdmin]);
 
   const moveCategory = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
