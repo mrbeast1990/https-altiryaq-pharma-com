@@ -318,6 +318,7 @@ const Admin = () => {
                 ))}
               </div>
             )}
+            <PaginationBar page={productsPage} setPage={setProductsPage} total={productsCount} />
           </TabsContent>
 
           <TabsContent value="categories" className="space-y-4">
@@ -358,6 +359,11 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="users" className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="gap-1" onClick={exportUsers}>
+                <Download className="h-4 w-4" />تصدير Excel
+              </Button>
+            </div>
             {profiles.length === 0 ? (
               <Card className="p-12 text-center text-muted-foreground">لا يوجد مستخدمون مسجلون.</Card>
             ) : (
@@ -402,9 +408,114 @@ const Admin = () => {
                 ))}
               </div>
             )}
+            <PaginationBar page={usersPage} setPage={setUsersPage} total={profilesCount} />
+          </TabsContent>
+
+          <TabsContent value="orders" className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="gap-1" onClick={exportOrders}>
+                <Download className="h-4 w-4" />تصدير Excel
+              </Button>
+            </div>
+            {orders.length === 0 ? (
+              <Card className="p-12 text-center text-muted-foreground">
+                <Package className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                لا توجد طلبات بعد.
+              </Card>
+            ) : (
+              <div className="grid gap-3">
+                {orders.map((o) => (
+                  <Card key={o.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between flex-wrap gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold">{o.customer_name}</p>
+                          <Badge variant={
+                            o.status === "new" ? "default" :
+                            o.status === "processing" ? "secondary" :
+                            o.status === "completed" ? "outline" : "destructive"
+                          }>
+                            {o.status === "new" ? "جديد" :
+                             o.status === "processing" ? "قيد المعالجة" :
+                             o.status === "completed" ? "مكتمل" : "ملغى"}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">📞 {o.customer_phone}</p>
+                        <p className="text-sm text-muted-foreground">📍 {o.customer_address}</p>
+                        {o.notes && <p className="text-xs text-muted-foreground">📝 {o.notes}</p>}
+                        <p className="text-sm font-bold text-primary mt-1">
+                          الإجمالي: {Number(o.total).toFixed(2)} د.ل
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(o.created_at).toLocaleString("ar-LY")}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Button size="sm" variant="ghost" className="gap-1"
+                          onClick={() => setExpandedOrder(expandedOrder === o.id ? null : o.id)}>
+                          <Eye className="h-3 w-3" />
+                          {expandedOrder === o.id ? "إخفاء" : "تفاصيل"}
+                        </Button>
+                      </div>
+                    </div>
+                    {expandedOrder === o.id && (
+                      <div className="border-t pt-2 mt-2 space-y-1">
+                        <p className="text-sm font-semibold">المنتجات:</p>
+                        {(o.items || []).map((it, i) => (
+                          <div key={i} className="flex justify-between text-sm">
+                            <span>{it.name} × {it.quantity}</span>
+                            <span className="font-semibold">{Number(it.subtotal).toFixed(2)} د.ل</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-2 flex-wrap pt-2 border-t">
+                      {o.status !== "processing" && (
+                        <Button size="sm" variant="outline" onClick={() => updateOrderStatus(o.id, "processing")}>
+                          قيد المعالجة
+                        </Button>
+                      )}
+                      {o.status !== "completed" && (
+                        <Button size="sm" onClick={() => updateOrderStatus(o.id, "completed")} className="gap-1">
+                          <Check className="h-3 w-3" />إتمام
+                        </Button>
+                      )}
+                      {o.status !== "cancelled" && (
+                        <Button size="sm" variant="destructive" onClick={() => updateOrderStatus(o.id, "cancelled")} className="gap-1">
+                          <X className="h-3 w-3" />إلغاء
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" className="text-destructive ml-auto" onClick={() => deleteOrder(o.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+            <PaginationBar page={ordersPage} setPage={setOrdersPage} total={ordersCount} />
           </TabsContent>
         </Tabs>
       </main>
+    </div>
+  );
+};
+
+// ---------- Pagination Bar ----------
+const PaginationBar = ({ page, setPage, total }: { page: number; setPage: (n: number) => void; total: number }) => {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total <= PAGE_SIZE) return null;
+  return (
+    <div className="flex items-center justify-center gap-2 pt-4">
+      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)} className="gap-1">
+        <ChevronRight className="h-4 w-4" />السابق
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        صفحة {page + 1} من {totalPages} · ({total} إجمالاً)
+      </span>
+      <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)} className="gap-1">
+        التالي<ChevronLeft className="h-4 w-4" />
+      </Button>
     </div>
   );
 };
