@@ -44,7 +44,11 @@ const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
       });
   }, [user]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
+    if (!user) {
+      toast({ title: "يجب تسجيل الدخول", variant: "destructive" });
+      return;
+    }
     const parsed = customerSchema.safeParse({ name, phone, address, notes });
     if (!parsed.success) {
       toast({
@@ -55,6 +59,35 @@ const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
       return;
     }
 
+    // 1. Save order to database FIRST
+    const orderItems = items.map((i) => ({
+      id: i.id,
+      name: i.name,
+      price: i.price,
+      quantity: i.quantity,
+      subtotal: Number((i.price * i.quantity).toFixed(2)),
+    }));
+
+    const { error: insertError } = await supabase.from("orders").insert({
+      user_id: user.id,
+      customer_name: name.trim(),
+      customer_phone: phone.trim(),
+      customer_address: address.trim(),
+      notes: notes.trim() || null,
+      total: Number(total.toFixed(2)),
+      items: orderItems,
+    });
+
+    if (insertError) {
+      toast({
+        title: "تعذّر حفظ الطلب",
+        description: insertError.message,
+        variant: "destructive",
+      });
+      return; // Do NOT clear cart, do NOT open WhatsApp
+    }
+
+    // 2. Only after successful save: open WhatsApp
     const lines = [
       "*طلب جديد من الترياق ستور*",
       "",
@@ -75,11 +108,13 @@ const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
 
     const url = `https://wa.me/${PHONE}?text=${encodeURIComponent(lines.join("\n"))}`;
     window.open(url, "_blank");
+
+    // 3. Only after save + WhatsApp open: clear cart
     clear();
     onOpenChange(false);
     setStep("cart");
     setName(""); setPhone(""); setAddress(""); setNotes("");
-    toast({ title: "تم إرسال الطلب عبر واتساب" });
+    toast({ title: "تم حفظ الطلب وإرساله عبر واتساب" });
   };
 
   return (
