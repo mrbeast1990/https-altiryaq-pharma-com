@@ -201,58 +201,25 @@ export type Database = {
       }
     }
     Views: {
-      products_public: {
-        Row: {
-          category_id: string | null
-          created_at: string | null
-          description: string | null
-          display_order: number | null
-          id: string | null
-          image_url: string | null
-          in_stock: boolean | null
-          is_featured: boolean | null
-          name: string | null
-          stock: number | null
-          updated_at: string | null
-        }
-        Insert: {
-          category_id?: string | null
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string | null
-          image_url?: string | null
-          in_stock?: boolean | null
-          is_featured?: boolean | null
-          name?: string | null
-          stock?: number | null
-          updated_at?: string | null
-        }
-        Update: {
-          category_id?: string | null
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string | null
-          image_url?: string | null
-          in_stock?: boolean | null
-          is_featured?: boolean | null
-          name?: string | null
-          stock?: number | null
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "products_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
+      get_public_products: {
+        Args: never
+        Returns: {
+          category_id: string
+          created_at: string
+          description: string
+          display_order: number
+          id: string
+          image_url: string
+          in_stock: boolean
+          is_featured: boolean
+          name: string
+          stock: number
+          updated_at: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
