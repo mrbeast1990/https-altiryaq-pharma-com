@@ -21,6 +21,9 @@ const Auth = () => {
   const [address, setAddress] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
 
   const requestLocation = () =>
     new Promise<{ lat: number; lng: number }>((resolve, reject) => {
@@ -60,6 +63,29 @@ const Auth = () => {
     } else {
       toast({ title: "تم تسجيل الدخول بنجاح" });
       navigate("/store");
+    }
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetEmail.trim()) {
+      toast({ title: "أدخل البريد الإلكتروني", variant: "destructive" });
+      return;
+    }
+    setResetLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(resetEmail.trim(), {
+      redirectTo: `${window.location.origin}/auth/reset`,
+    });
+    setResetLoading(false);
+    if (error) {
+      toast({ title: "تعذّر الإرسال", description: error.message, variant: "destructive" });
+    } else {
+      toast({
+        title: "تم إرسال الرابط",
+        description: "تحقق من بريدك الإلكتروني لإعادة تعيين كلمة المرور",
+      });
+      setForgotOpen(false);
+      setResetEmail("");
     }
   };
 
@@ -133,6 +159,13 @@ const Auth = () => {
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                 دخول
               </Button>
+              <button
+                type="button"
+                onClick={() => setForgotOpen(true)}
+                className="block w-full text-center text-sm text-primary hover:underline"
+              >
+                نسيت كلمة المرور؟
+              </button>
             </form>
           </TabsContent>
 
@@ -183,6 +216,41 @@ const Auth = () => {
           العودة للرئيسية
         </Link>
       </Card>
+
+      {forgotOpen && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          onClick={() => setForgotOpen(false)}
+        >
+          <Card className="w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-bold mb-4">إعادة تعيين كلمة المرور</h2>
+            <form onSubmit={handleForgotPassword} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="reset-email">البريد الإلكتروني</Label>
+                <Input
+                  id="reset-email"
+                  type="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={resetLoading}>
+                {resetLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                إرسال الرابط
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => setForgotOpen(false)}
+              >
+                إلغاء
+              </Button>
+            </form>
+          </Card>
+        </div>
+      )}
     </div>
   );
 };

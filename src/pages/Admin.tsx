@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown, MapPin, Check, X } from "lucide-react";
+import { Loader2, LogOut, Plus, Trash2, Edit, ArrowRight, Upload, ShieldAlert, ArrowUp, ArrowDown, MapPin, Check, X, Download, ChevronLeft, ChevronRight, Package, Eye } from "lucide-react";
+import * as XLSX from "xlsx";
 
 interface Category { id: string; name: string; slug: string; display_order: number; }
 interface Product {
@@ -27,6 +28,16 @@ interface Profile {
   address: string | null; latitude: number | null; longitude: number | null;
   status: "pending" | "approved" | "rejected"; created_at: string;
 }
+interface OrderItem { id: string; name: string; price: number; quantity: number; subtotal: number; }
+interface Order {
+  id: string; user_id: string;
+  customer_name: string; customer_phone: string; customer_address: string;
+  notes: string | null; total: number; items: OrderItem[];
+  status: "new" | "processing" | "completed" | "cancelled";
+  created_at: string;
+}
+
+const PAGE_SIZE = 20;
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -34,30 +45,147 @@ const Admin = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+
+  // Counts for pagination
+  const [productsCount, setProductsCount] = useState(0);
+  const [profilesCount, setProfilesCount] = useState(0);
+  const [ordersCount, setOrdersCount] = useState(0);
+  const [newOrdersCount, setNewOrdersCount] = useState(0);
+  const [pendingUsersCount, setPendingUsersCount] = useState(0);
+
+  // Pagination state per tab
+  const [productsPage, setProductsPage] = useState(0);
+  const [usersPage, setUsersPage] = useState(0);
+  const [ordersPage, setOrdersPage] = useState(0);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) navigate("/auth");
   }, [user, loading, navigate]);
 
+  const loadCategories = async () => {
+    const { data } = await supabase.from("categories").select("*").order("display_order");
+    if (data) setCategories(data);
+  };
+
+  const loadProducts = async (page = productsPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("products")
+      .select("*", { count: "exact" })
+      .order("display_order", { ascending: true })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setProducts(data as Product[]);
+    if (count !== null) setProductsCount(count);
+  };
+
+  const loadUsers = async (page = usersPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setProfiles(data as Profile[]);
+    if (count !== null) setProfilesCount(count);
+    const { count: pending } = await supabase
+      .from("profiles")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "pending");
+    if (pending !== null) setPendingUsersCount(pending);
+  };
+
+  const loadOrders = async (page = ordersPage) => {
+    const from = page * PAGE_SIZE;
+    const to = from + PAGE_SIZE - 1;
+    const { data, count } = await supabase
+      .from("orders")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(from, to);
+    if (data) setOrders(data as unknown as Order[]);
+    if (count !== null) setOrdersCount(count);
+    const { count: nc } = await supabase
+      .from("orders")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "new");
+    if (nc !== null) setNewOrdersCount(nc);
+  };
+
   const loadData = async () => {
-    const [c, p, pr] = await Promise.all([
-      supabase.from("categories").select("*").order("display_order"),
-      supabase.from("products").select("*").order("display_order", { ascending: true }).order("created_at", { ascending: false }),
-      supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-    ]);
-    if (c.data) setCategories(c.data);
-    if (p.data) setProducts(p.data as Product[]);
-    if (pr.data) setProfiles(pr.data as Profile[]);
+    await Promise.all([loadCategories(), loadProducts(0), loadUsers(0), loadOrders(0)]);
+    setProductsPage(0); setUsersPage(0); setOrdersPage(0);
+  };
+
+  useEffect(() => { if (isAdmin) loadProducts(productsPage); }, [productsPage]);
+  useEffect(() => { if (isAdmin) loadUsers(usersPage); }, [usersPage]);
+  useEffect(() => { if (isAdmin) loadOrders(ordersPage); }, [ordersPage]);
+
+  const updateOrderStatus = async (id: string, status: Order["status"]) => {
+    const { error } = await supabase.from("orders").update({ status }).eq("id", id);
+    if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "تم تحديث حالة الطلب" });
+    loadOrders();
+  };
+
+  const deleteOrder = async (id: string) => {
+    if (!confirm("حذف هذا الطلب نهائياً؟")) return;
+    const { error } = await supabase.from("orders").delete().eq("id", id);
+    if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "تم الحذف" });
+    loadOrders();
+  };
+
+  const exportOrders = async () => {
+    const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+    if (!data || data.length === 0) { toast({ title: "لا توجد طلبات للتصدير" }); return; }
+    const rows = (data as unknown as Order[]).map((o) => ({
+      "رقم الطلب": o.id,
+      "اسم العميل": o.customer_name,
+      "الهاتف": o.customer_phone,
+      "العنوان": o.customer_address,
+      "ملاحظات": o.notes ?? "",
+      "الإجمالي (د.ل)": Number(o.total),
+      "الحالة": o.status,
+      "المنتجات": (o.items || []).map((i) => `${i.name} × ${i.quantity}`).join(" | "),
+      "التاريخ": new Date(o.created_at).toLocaleString("ar-LY"),
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "الطلبات");
+    XLSX.writeFile(wb, `orders-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const exportUsers = async () => {
+    const { data } = await supabase.from("profiles").select("*").order("created_at", { ascending: false });
+    if (!data || data.length === 0) { toast({ title: "لا يوجد مستخدمون للتصدير" }); return; }
+    const rows = (data as Profile[]).map((u) => ({
+      "الاسم": u.full_name ?? "",
+      "الهاتف": u.phone ?? "",
+      "العنوان": u.address ?? "",
+      "خط العرض": u.latitude ?? "",
+      "خط الطول": u.longitude ?? "",
+      "الحالة": u.status,
+      "تاريخ التسجيل": new Date(u.created_at).toLocaleString("ar-LY"),
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "المستخدمون");
+    XLSX.writeFile(wb, `users-${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const setUserStatus = async (id: string, status: "approved" | "pending" | "rejected") => {
     const { error } = await supabase.from("profiles").update({ status }).eq("id", id);
     if (error) { toast({ title: "خطأ", description: error.message, variant: "destructive" }); return; }
     toast({ title: "تم تحديث حالة المستخدم" });
-    loadData();
+    loadUsers();
   };
 
-  useEffect(() => { if (isAdmin) loadData(); }, [isAdmin]);
+  useEffect(() => { if (isAdmin) { loadCategories(); } }, [isAdmin]);
 
   const moveCategory = async (index: number, direction: -1 | 1) => {
     const target = index + direction;
@@ -139,9 +267,10 @@ const Admin = () => {
       <main className="container py-6">
         <Tabs defaultValue="products">
           <TabsList>
-            <TabsTrigger value="products">المنتجات ({products.length})</TabsTrigger>
+            <TabsTrigger value="products">المنتجات ({productsCount})</TabsTrigger>
             <TabsTrigger value="categories">الفئات ({categories.length})</TabsTrigger>
-            <TabsTrigger value="users">المستخدمون ({profiles.filter(p => p.status === 'pending').length})</TabsTrigger>
+            <TabsTrigger value="users">المستخدمون ({pendingUsersCount})</TabsTrigger>
+            <TabsTrigger value="orders">الطلبات ({newOrdersCount})</TabsTrigger>
           </TabsList>
 
           <TabsContent value="products" className="space-y-4">
@@ -189,6 +318,7 @@ const Admin = () => {
                 ))}
               </div>
             )}
+            <PaginationBar page={productsPage} setPage={setProductsPage} total={productsCount} />
           </TabsContent>
 
           <TabsContent value="categories" className="space-y-4">
@@ -229,6 +359,11 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="users" className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="gap-1" onClick={exportUsers}>
+                <Download className="h-4 w-4" />تصدير Excel
+              </Button>
+            </div>
             {profiles.length === 0 ? (
               <Card className="p-12 text-center text-muted-foreground">لا يوجد مستخدمون مسجلون.</Card>
             ) : (
@@ -273,9 +408,114 @@ const Admin = () => {
                 ))}
               </div>
             )}
+            <PaginationBar page={usersPage} setPage={setUsersPage} total={profilesCount} />
+          </TabsContent>
+
+          <TabsContent value="orders" className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="outline" size="sm" className="gap-1" onClick={exportOrders}>
+                <Download className="h-4 w-4" />تصدير Excel
+              </Button>
+            </div>
+            {orders.length === 0 ? (
+              <Card className="p-12 text-center text-muted-foreground">
+                <Package className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                لا توجد طلبات بعد.
+              </Card>
+            ) : (
+              <div className="grid gap-3">
+                {orders.map((o) => (
+                  <Card key={o.id} className="p-4 space-y-2">
+                    <div className="flex items-start justify-between flex-wrap gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="font-semibold">{o.customer_name}</p>
+                          <Badge variant={
+                            o.status === "new" ? "default" :
+                            o.status === "processing" ? "secondary" :
+                            o.status === "completed" ? "outline" : "destructive"
+                          }>
+                            {o.status === "new" ? "جديد" :
+                             o.status === "processing" ? "قيد المعالجة" :
+                             o.status === "completed" ? "مكتمل" : "ملغى"}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">📞 {o.customer_phone}</p>
+                        <p className="text-sm text-muted-foreground">📍 {o.customer_address}</p>
+                        {o.notes && <p className="text-xs text-muted-foreground">📝 {o.notes}</p>}
+                        <p className="text-sm font-bold text-primary mt-1">
+                          الإجمالي: {Number(o.total).toFixed(2)} د.ل
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(o.created_at).toLocaleString("ar-LY")}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Button size="sm" variant="ghost" className="gap-1"
+                          onClick={() => setExpandedOrder(expandedOrder === o.id ? null : o.id)}>
+                          <Eye className="h-3 w-3" />
+                          {expandedOrder === o.id ? "إخفاء" : "تفاصيل"}
+                        </Button>
+                      </div>
+                    </div>
+                    {expandedOrder === o.id && (
+                      <div className="border-t pt-2 mt-2 space-y-1">
+                        <p className="text-sm font-semibold">المنتجات:</p>
+                        {(o.items || []).map((it, i) => (
+                          <div key={i} className="flex justify-between text-sm">
+                            <span>{it.name} × {it.quantity}</span>
+                            <span className="font-semibold">{Number(it.subtotal).toFixed(2)} د.ل</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-2 flex-wrap pt-2 border-t">
+                      {o.status !== "processing" && (
+                        <Button size="sm" variant="outline" onClick={() => updateOrderStatus(o.id, "processing")}>
+                          قيد المعالجة
+                        </Button>
+                      )}
+                      {o.status !== "completed" && (
+                        <Button size="sm" onClick={() => updateOrderStatus(o.id, "completed")} className="gap-1">
+                          <Check className="h-3 w-3" />إتمام
+                        </Button>
+                      )}
+                      {o.status !== "cancelled" && (
+                        <Button size="sm" variant="destructive" onClick={() => updateOrderStatus(o.id, "cancelled")} className="gap-1">
+                          <X className="h-3 w-3" />إلغاء
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" className="text-destructive ml-auto" onClick={() => deleteOrder(o.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+            <PaginationBar page={ordersPage} setPage={setOrdersPage} total={ordersCount} />
           </TabsContent>
         </Tabs>
       </main>
+    </div>
+  );
+};
+
+// ---------- Pagination Bar ----------
+const PaginationBar = ({ page, setPage, total }: { page: number; setPage: (n: number) => void; total: number }) => {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total <= PAGE_SIZE) return null;
+  return (
+    <div className="flex items-center justify-center gap-2 pt-4">
+      <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)} className="gap-1">
+        <ChevronRight className="h-4 w-4" />السابق
+      </Button>
+      <span className="text-sm text-muted-foreground">
+        صفحة {page + 1} من {totalPages} · ({total} إجمالاً)
+      </span>
+      <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(page + 1)} className="gap-1">
+        التالي<ChevronLeft className="h-4 w-4" />
+      </Button>
     </div>
   );
 };
