@@ -49,14 +49,30 @@ const Store = () => {
 
   useEffect(() => {
     (async () => {
-      const [catsRes, prodsRes] = await Promise.all([
-        supabase.from("categories").select("*").order("display_order"),
-        supabase.from("products").select("*").order("created_at", { ascending: false }),
-      ]);
+      const catsRes = await supabase.from("categories").select("*").order("display_order");
       if (catsRes.data) setCategories(catsRes.data);
-      if (prodsRes.data) setProducts(prodsRes.data as Product[]);
+
+      // Approved users + admins read full data including price.
+      // Others read via RPC that returns products without price columns.
+      if (isApproved) {
+        const { data } = await supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (data) setProducts(data as Product[]);
+      } else {
+        const { data } = await supabase.rpc("get_public_products");
+        if (data) {
+          const safe = (data as any[]).map((p) => ({
+            ...p,
+            price: 0,
+            original_price: null,
+          })) as Product[];
+          setProducts(safe);
+        }
+      }
     })();
-  }, []);
+  }, [isApproved]);
 
   const filtered = products.filter((p) => {
     if (activeCat === "offers" && !p.original_price) return false;
