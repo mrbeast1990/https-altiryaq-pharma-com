@@ -121,9 +121,9 @@ const Admin = () => {
     setProductsPage(0); setUsersPage(0); setOrdersPage(0);
   };
 
-  useEffect(() => { if (isAdmin) loadProducts(productsPage); }, [productsPage]);
-  useEffect(() => { if (isAdmin) loadUsers(usersPage); }, [usersPage]);
-  useEffect(() => { if (isAdmin) loadOrders(ordersPage); }, [ordersPage]);
+  useEffect(() => { if (isAdmin) loadProducts(productsPage); }, [productsPage, isAdmin]);
+  useEffect(() => { if (isAdmin) loadUsers(usersPage); }, [usersPage, isAdmin]);
+  useEffect(() => { if (isAdmin) loadOrders(ordersPage); }, [ordersPage, isAdmin]);
 
   const updateOrderStatus = async (id: string, status: Order["status"]) => {
     const { error } = await supabase.from("orders").update({ status }).eq("id", id);
