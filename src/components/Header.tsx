@@ -58,7 +58,7 @@ const Header = () => {
             <span className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-card" />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56 font-cairo" dir="rtl">
+        <DropdownMenuContent align="end" className="w-56 font-cairo text-right">
           <DropdownMenuLabel className="text-right">
             <div className="flex flex-col">
               <span className="text-xs text-muted-foreground">جلسة نشطة</span>
