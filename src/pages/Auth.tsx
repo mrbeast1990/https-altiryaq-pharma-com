@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, ArrowRight, MapPin } from "lucide-react";
+import { Loader2, ArrowRight, MapPin, ShieldCheck } from "lucide-react";
 import logo from "@/assets/logo.png";
 
 const Auth = () => {
@@ -132,11 +132,25 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 font-cairo">
-      <Card className="w-full max-w-md p-8">
-        <Link to="/" className="flex flex-col items-center gap-2 mb-6">
-          <img src={logo} alt="الترياق الشافي" className="h-16 w-auto" />
-          <h1 className="text-xl font-bold text-foreground">لوحة الإدارة</h1>
+    <div
+      className="min-h-screen flex items-center justify-center p-4 font-cairo relative overflow-hidden"
+      dir="rtl"
+      style={{
+        background:
+          "radial-gradient(circle at 20% 10%, hsl(var(--primary)/0.18), transparent 50%), radial-gradient(circle at 80% 90%, hsl(var(--primary)/0.12), transparent 55%), hsl(var(--background))",
+      }}
+    >
+      <div className="absolute inset-0 pointer-events-none opacity-[0.04] [background-image:linear-gradient(hsl(var(--foreground))_1px,transparent_1px),linear-gradient(90deg,hsl(var(--foreground))_1px,transparent_1px)] [background-size:32px_32px]" />
+      <Card className="w-full max-w-md p-8 relative shadow-2xl border-primary/10 backdrop-blur-sm bg-card/95">
+        <div className="absolute -top-4 right-1/2 translate-x-1/2 bg-primary text-primary-foreground px-3 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 shadow-md">
+          <ShieldCheck className="h-3 w-3" /> دخول آمن
+        </div>
+        <Link to="/" className="flex flex-col items-center gap-2 mb-6 mt-2">
+          <div className="p-3 rounded-2xl bg-primary/10 ring-1 ring-primary/20">
+            <img src={logo} alt="الترياق الشافي" className="h-14 w-auto" />
+          </div>
+          <h1 className="text-xl font-bold text-foreground">صيدلية الترياق الشافي</h1>
+          <p className="text-xs text-muted-foreground">بوابة الحسابات ولوحة الإدارة</p>
         </Link>
 
         <Tabs defaultValue="signin" className="w-full">
