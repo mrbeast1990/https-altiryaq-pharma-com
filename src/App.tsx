@@ -9,6 +9,7 @@ import Store from "./pages/Store";
 import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import ResetPassword from "./pages/ResetPassword";
+import AdminAuth from "./pages/AdminAuth";
 import { CartProvider } from "./contexts/CartContext";
 
 const queryClient = new QueryClient();
@@ -25,6 +26,7 @@ const App = () => (
             <Route path="/store" element={<Store />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/auth/reset" element={<ResetPassword />} />
+            <Route path="/admin/login" element={<AdminAuth />} />
             <Route path="/admin" element={<Admin />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
