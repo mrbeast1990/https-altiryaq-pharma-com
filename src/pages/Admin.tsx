@@ -61,7 +61,7 @@ const Admin = () => {
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && !user) navigate("/auth");
+    if (!loading && !user) navigate("/admin/login");
   }, [user, loading, navigate]);
 
   const loadCategories = async () => {
@@ -220,7 +220,7 @@ const Admin = () => {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    navigate("/");
+    navigate("/admin/login");
   };
 
   if (loading) {
