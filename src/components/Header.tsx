@@ -1,8 +1,19 @@
 import { useState } from "react";
-import { Menu, X, MessageCircle, Phone, MapPin } from "lucide-react";
+import { Menu, X, MessageCircle, Phone, MapPin, User as UserIcon, LogOut, ShieldCheck, LogIn, Store as StoreIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import logo from "@/assets/logo.png";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "@/hooks/use-toast";
 
 const navLinks = [
   { label: "الرئيسية", href: "#hero" },
@@ -17,6 +28,65 @@ const FACEBOOK_URL = "https://www.facebook.com/share/16Gkt6tRS1/";
 
 const Header = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, isAdmin } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    toast({ title: "تم تسجيل الخروج" });
+    navigate("/");
+  };
+
+  const SessionMenu = () => {
+    if (!user) {
+      return (
+        <Button asChild size="sm" variant="outline" className="gap-1">
+          <Link to="/auth"><LogIn className="h-4 w-4" />دخول</Link>
+        </Button>
+      );
+    }
+    const email = user.email ?? "";
+    const initial = (email[0] || "U").toUpperCase();
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            className="relative flex items-center justify-center h-9 w-9 rounded-full bg-primary text-primary-foreground font-bold text-sm shadow-sm hover:opacity-90 transition"
+            aria-label="حسابي"
+          >
+            {initial}
+            <span className="absolute bottom-0 left-0 h-2.5 w-2.5 rounded-full bg-green-500 border-2 border-card" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56 font-cairo" dir="rtl">
+          <DropdownMenuLabel className="text-right">
+            <div className="flex flex-col">
+              <span className="text-xs text-muted-foreground">جلسة نشطة</span>
+              <span className="text-sm font-semibold truncate">{email}</span>
+              {isAdmin && (
+                <span className="text-[10px] mt-1 inline-flex items-center gap-1 text-primary">
+                  <ShieldCheck className="h-3 w-3" /> مدير النظام
+                </span>
+              )}
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/store" className="gap-2"><StoreIcon className="h-4 w-4" />الترياق ستور</Link>
+          </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem asChild>
+              <Link to="/admin" className="gap-2"><ShieldCheck className="h-4 w-4" />لوحة الإدارة</Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={handleLogout} className="gap-2 text-destructive focus:text-destructive">
+            <LogOut className="h-4 w-4" />تسجيل الخروج
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  };
 
   return (
     <header className="sticky top-0 z-50">
@@ -77,23 +147,27 @@ const Header = () => {
           </nav>
 
           {/* Desktop CTA */}
-          <div className="hidden md:block">
+          <div className="hidden md:flex items-center gap-2">
             <Button asChild size="sm" className="bg-primary hover:bg-primary/90 gap-2">
               <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
                 <MessageCircle className="h-4 w-4" />
                 تواصل معنا
               </a>
             </Button>
+            <SessionMenu />
           </div>
 
-          {/* Mobile Toggle */}
-          <button
-            className="md:hidden p-2 text-foreground"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="القائمة"
-          >
-            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          {/* Mobile: session + toggle */}
+          <div className="md:hidden flex items-center gap-2">
+            <SessionMenu />
+            <button
+              className="p-2 text-foreground"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label="القائمة"
+            >
+              {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
       </div>
 
