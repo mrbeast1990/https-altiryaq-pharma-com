@@ -1,73 +1,204 @@
-# Welcome to your Lovable project
+# Al Teriaq Pharm website
 
-## Project info
+أريد تصميم موقع صيدلية كامل وحديث باسم: "صيدلية الترياق الشافي"، 
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+واجهة تعريفية حالياً مع قسم طلب أدوية أونلاين "قريبًا". 
 
-## How can I edit this code?
+الموقع يجب أن يكون احترافي، حديث، موثوق، وجاهز للتطوير مستقبليًا.
 
-There are several ways of editing your application.
+---
 
-**Use Lovable**
+1) Header:
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- لوقو صغير الحجم (متوازن مع شريط التنقل)
 
-Changes made via Lovable will be committed automatically to this repo.
+- قائمة تنقل: الرئيسية – من نحن – خدماتنا – طلب الأدوية (قريبًا) – تواصل معنا
 
-**Use your preferred IDE**
+- زر WhatsApp بارز: "تواصل معنا" → https://wa.me/218915938155
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+- أيقونات فيسبوك: https://www.facebook.com/share/16Gkt6tRS1/  
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+- الهيدر بسيط بلون أبيض مع ظل خفيف
 
-Follow these steps:
+- اللوقو عند الضغط يعود للصفحة الرئيسية
+
+---
+
+2) Hero Section:
+
+- عنوان كبير: "صحتك أولويتنا وخدمتكم رسالتنا"
+
+- وصف: "صيدليتنا تقدم أفضل الخدمات والأدوية الأصلية مع سرعة وثقة في التوصيل."
+
+- زر CTA 1: "تواصل معنا" → WhatsApp
+
+- زر CTA 2: "اطلب دوائك – قريبًا"
+
+- صورة أو خلفية طبية حديثة ناعمة
+
+- Animation Fade-in عند تحميل الصفحة
+
+---
+
+3) من نحن:
+
+- نص عربي جاهز:
+
+  "صيدلية الترياق الشافي ملتزمة بتقديم خدمات دوائية موثوقة للمجتمع، مع فريق صيدلي مؤهل وخبرة طويلة في المجال."
+
+- أيقونات صغيرة بجانب نقاط: ثقة، خبرة، خدمة سريعة
+
+---
+
+4) خدماتنا:
+
+- 5 بطاقات خدمات:
+
+  1. صرف الوصفات الطبية
+
+  2. أدوية أصلية
+
+  3. قياس الضغط والسكر
+
+  4. استشارات دوائية
+
+  5. مستلزمات طبية
+
+- كل بطاقة: أيقونة + عنوان + وصف قصير
+
+- تصميم: ظل خفيف، حواف ناعمة، لون خلفية أبيض مع تباين بسيط
+
+- Hover: تكبير خفيف + تغيير ظل البطاقة
+
+---
+
+5) طلب الأدوية والمنتجات – Coming Soon:
+
+- عنوان: "طلب الأدوية والمنتجات – قريبًا"
+
+- نص: 
+
+  "نحن نعمل على إطلاق خدمة الطلب أونلاين لتسهيل وصول أدويتك بسرعة وأمان."
+
+- Badge: "Soon – قريبًا" بالأصفر الفاتح
+
+- زر CTA: "أبلغني عند الإطلاق" → WhatsApp
+
+- أيقونة سلة التسوق
+
+- Card مع ظل خفيف وحواف ناعمة
+
+- Animation خفيف عند تمرير المستخدم
+
+---
+
+6) لماذا نحن:
+
+- 4 نقاط ثقة مع أيقونات:
+
+  • أدوية أصلية
+
+  • خدمة سريعة
+
+  • فريق صيدلي مؤهل
+
+  • اهتمام شخصي بالعملاء
+
+- تصميم Grid مرتب وجذاب
+
+---
+
+7) آراء العملاء:
+
+- Placeholder لتقييمات لاحقًا
+
+- بطاقات بسيطة مع أيقونات نجوم
+
+---
+
+8) تواصل معنا:
+
+- عنوان: "تواصل معنا"
+
+- بطاقات معلومات:
+
+  • رقم الهاتف: 0915938155 مع أيقونة هاتف
+
+  • زر WhatsApp: "تواصل معنا" → https://wa.me/218915938155
+
+  • العنوان الكامل: "بنغازي – المنطقة الشرقية – شارع رئيسي"
+
+  • ساعات العمل: "من السبت إلى الخميس: 8 صباحًا – 10 مساءً"
+
+- خريطة Google Maps مدمجة (Placeholder)
+
+- أيقونات فيسبوك وإنستغرام
+
+- تصميم متجاوب Mobile First
+
+---
+
+9) Footer:
+
+- اللوقو بحجم صغير
+
+- وصف مختصر للصيدلية
+
+- روابط سريعة: خدماتنا – طلب الأدوية – تواصل معنا
+
+- أيقونات التواصل الاجتماعي
+
+- حقوق النشر: "© 2026 صيدلية الترياق الشافي – جميع الحقوق محفوظة"
+
+- تصميم متوازن، ألوان متناسقة
+
+---
+
+10) UX/UI إضافي:
+
+- تقليل الفراغات الكبيرة
+
+- مسافات متوازنة بين الأقسام
+
+- ظلال خفيفة للبطاقات
+
+- حواف دائرية ناعمة
+
+- أيقونات طبية واضحة
+
+- Animation خفيف عند التمرير
+
+- ألوان متناسقة: أخضر طبي + أبيض + رمادي فاتح
+
+- خطوط عربية حديثة: Cairo أو Tajawal أو IBM Plex Arabic
+
+- تصميم متجاوب 100% على الهاتف والتابلت
+
+- التركيز على تجربة مستخدم سلسة وواضحة
+
+---
+
+الهدف النهائي: موقع صيدلية **احترافي، حديث، موثوق، جذاب بصريًا، وقابل للتطوير لخدمة الطلب الأونلاين مستقبليًا.**
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://https-altiryaq-pharma-com.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/fcd3b2f3-dbf5-417c-ab77-9cd0ae293b2b).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
