@@ -1,95 +1,115 @@
 ## Overview
 
-Rebuild the customer store at `/store` into a modern, mobile-first Arabic RTL pharmacy shop, restructure the admin panel into clearly separated areas, and add a typed (not yet connected) integration layer for Teryaq Flow. Sign-in, customer approval, existing accounts, orders and records stay as they are. Nothing is published to altiryaq-pharma.com until you approve it.
+Redesign the customer storefront and the admin dashboard of altiryaq-pharma.com, with Teryaq Flow as the only catalog authority. Lovable keeps customer accounts, approvals and the current order workflow; it does not gain a second product, price or inventory system. Nothing is implemented, migrated, deleted or published until you approve this plan, and nothing goes to the live domain without a separate explicit approval.
 
-## What I found in the project today
+## What I verified in the current project
 
-- Store page requires sign-in; only approved customers (and admins) can read prices. Prices are protected in the database, not just hidden on screen.
-- Orders are saved to the database, re-priced and stock-checked on the server, then handed off to WhatsApp.
-- Database currently holds 1 category ("لاروش بوسي") with 4 products, 2 uncategorised products, 6 orders, 8 customer profiles (6 approved, 2 pending).
-- Admin panel: one page with four tabs (products, categories, users, orders), pagination and Excel export.
-- No product details page, no category cards, no banners, no unit field, no publish/unpublish state, no "coming soon" state for categories.
+- Database: 1 category ("لاروش بوسي"), 6 products (4 in that category, 2 uncategorised), 6 orders, 8 customer profiles (6 approved, 2 pending).
+- Phase 1 security is live in the database: only approved customers and admins can read `products` or insert orders; the `validate_store_order` trigger re-prices and stock-checks every order on the server; the `protect_profile_fields` trigger stops customers changing their own approval status.
+- Mismatch to be aware of: those Phase 1 objects exist in the database, but the 8 migration files in this project (and the 8 recorded migration entries) do not contain them. They were applied outside this project's migration history.
+- The Phase 2 category migration is not in this project, so I could not review it. No `status`, `is_demo` or `is_published` columns exist today.
+- Storefront (`Store.tsx`) and cart read directly from the `products` table. Admin (`Admin.tsx`, 670 lines) has tabs for products, categories, users and orders.
 
-## 1. Storefront redesign (`/store`)
+## 1. How demo products are excluded safely
+
+- The redesigned storefront no longer reads the `products` or `categories` tables at all. It reads from a single catalog source interface (section 4). Until Flow is connected, that source reports "not connected" and returns no products, so every product area shows an Arabic empty state.
+- No sample products, placeholder prices or replacement data are created.
+- Cart items saved earlier in a customer's browser that point to demo products are removed on load, with a short notice.
+- The 6 product rows and the "لاروش بوسي" category stay in the database untouched, and are not copied into any new structure.
+- Remaining gap, stated plainly: an approved customer who bypasses the site and calls the database directly could still read or order the demo rows, because the current access rules allow it. Closing that needs the one optional database change in section 6.
+
+## 2. Customer storefront
 
 ```text
-Header:   logo | search | account menu | cart (count)
-Banner:   promotional slides (designed panels in brand green, no stock photos)
-Categories:
-  available   -> الكوزمتك | مستلزمات الأطفال | الفيتامينات والمكملات
-  coming soon -> shown dimmed with gold "قريبًا" badge, not clickable for purchase
-Products: featured row, then grid with category filter + search + offers
-Product page: /store/product/:id  (image, name, description, unit, price, availability, quantity, add to cart)
-Cart:     existing slide-over, restyled; order flow unchanged
-Mobile:   bottom bar (المتجر / الأقسام / السلة / حسابي)
+Header:      logo | search | account menu | cart
+Banners:     designed promotional panels in brand green (informational, no product claims)
+Categories:  available   -> الكوزمتك | مستلزمات الأطفال | الفيتامينات والمكملات
+             coming soon -> dimmed cards with gold "قريبًا" badge, not openable for purchase
+Category page:   product grid, or empty state "سيتم عرض منتجات هذا القسم قريبًا"
+Product page:    /store/product/:id — image, name, description, unit, price, availability, quantity
+Cart:            existing slide-over restyled; empty state when nothing can be added
+Mobile:          bottom bar (المتجر / الأقسام / السلة / حسابي)
 ```
 
-- Keeps the saved look: Cairo font, green/white/gray, gold only for "قريبًا" badges, full RTL.
-- Customers awaiting approval keep seeing products without prices and the "حسابك قيد المراجعة" state.
-- Proposed coming-soon categories (editable later in admin): الأدوية، العناية الشخصية، المستلزمات الطبية، العناية بالشعر.
-- The landing page at `/` stays; only its links into the store are aligned.
+- Categories are a presentation list in code (name, icon, available / coming soon) until Flow supplies store categories; they are not written to the database. Proposed coming-soon entries: الأدوية، العناية الشخصية، المستلزمات الطبية، العناية بالشعر — tell me the real list if it differs.
+- Sign-in requirement, pending-approval messaging and the 24-hour session are unchanged. Saved look is kept: Cairo, green/white/gray, gold only for "قريبًا".
+- Product cards, product page and price display are fully built against the Flow product shape, but will only render once Flow returns products.
 
-## 2. Database changes (additive only, nothing deleted)
+## 3. Admin dashboard
 
-- `categories`: add `status` (available / coming_soon), `description`, `icon`, `is_demo`.
-- `products`: add `unit`, `is_published`, `is_demo`, `flow_product_id` (empty until Flow is connected).
-- Insert the three available categories and the coming-soon ones.
-- Mark the existing category and all 6 existing products as demo. They stay visible in the store so it is not empty, and are labelled "تجريبي" in admin only.
-- Rules enforced on the server, not just on screen:
-  - customers only see published products;
-  - an order is rejected if any item is unpublished or belongs to a coming-soon category.
-- Existing orders, profiles, roles and access rules are untouched.
-
-## 3. Admin redesign (`/admin`)
-
-Sidebar layout, split into two labelled groups:
-
-| Group | Section | State |
-|---|---|---|
-| يعمل الآن | الطلبات (status changes, details, Excel export) | Operational |
-| يعمل الآن | موافقات العملاء (pending / approved / rejected, map link, export) | Operational |
-| يعمل الآن | النشر في المتجر (publish / unpublish, customer-facing name, description, image, category, unit, availability, order) | Operational, manual |
-| يعمل الآن | الأقسام (available / coming soon, order) | Operational |
-| Teryaq Flow | حالة الربط | Shows "غير متصل" — no fake data |
-| Teryaq Flow | كتالوج Flow والأسعار المعتمدة | Disabled placeholder explaining it awaits Flow |
-
-Until Flow is connected, price stays editable manually in Lovable and is labelled as a temporary manual price. Demo items carry a "تجريبي" badge.
-
-## 4. Flow integration layer (prepared, not connected)
-
-- New folder `src/lib/flow/` with:
-  - types for a published product (Flow id, customer-facing name, description, image, category, approved price, unit, availability) and category;
-  - a client interface for `/api/store/v1` with a single "not configured" implementation that reports the connection as unavailable — it makes no network calls and returns no made-up data;
-  - a mapper from the Flow product shape to the store's product row.
-- The store never talks to SQL Connector or Almohaseb3; only Flow would be called, and only from the backend once you provide the real endpoint list and credentials.
-- Exact endpoint paths under `/api/store/v1` are left unset because I have no Flow specification. Send it when available and I will fill them in.
-
-## 5. Checks
-
-- Small automated tests for: coming-soon categories cannot be bought from; unapproved customers get no price and cannot order.
-- Walk through the store as an approved customer and as a pending one in the preview, on a phone-size screen, and open each admin section.
-
-## Operational vs awaiting Flow (after this work)
-
-| Feature | Status |
+| Section | Behaviour |
 |---|---|
-| Registration, approval, sign-in, password reset, 24h session | Operational (unchanged) |
-| Browsing, search, categories, product page, cart | Operational |
-| Orders saved + WhatsApp handoff, admin order management | Operational |
-| Manual product publishing and pricing in admin | Operational (temporary source) |
-| Catalog selection and approved prices from Teryaq Flow | Awaiting Flow API |
-| Stock/availability sync from Flow | Awaiting Flow API |
-| Sending store orders to Flow | Awaiting Flow API |
+| الطلبات | Unchanged logic: list, details, status changes, delete, Excel export, pagination |
+| موافقات العملاء | Unchanged logic: pending / approved / rejected, map link, Excel export, pagination |
+| كتالوج Teryaq Flow | Clearly labelled integration section: connection state "غير متصل", what Flow will manage (selection by Item_No, names, descriptions, images, categories, approved prices, publication, availability). No editing controls |
+| بيانات تجريبية (قديمة) | Read-only list of the 6 demo products and the demo category, labelled as test data not shown to customers. Add, edit, price and delete controls are removed |
 
-## Out of scope
+The current product/category add-edit forms are retired from the interface so Lovable holds no publication or pricing decisions.
 
-- No changes to Teryaq Flow or SQL Connector.
-- No deletion of existing products, categories, customers or orders.
-- No publishing to the live domain without your explicit approval.
+## 4. Flow integration boundary (prepared, not connected)
 
-## Technical details
+- `src/lib/flow/types.ts`: published product (Flow id, customer-facing name, description, image, category, approved price, unit, availability) and category. No cost, supplier, accounting or raw inventory fields exist in these types.
+- `src/lib/flow/catalogSource.ts`: the interface the storefront uses (list categories, list products, get product) plus a connection status.
+- `src/lib/flow/notConnectedSource.ts`: the only implementation for now. It makes no network call and returns "not connected" with empty results.
+- No endpoint paths are written under `/api/store/v1` until you send the Flow specification.
+- When Flow is ready: a backend function in Lovable Cloud calls Flow using a secret stored server-side, checks the signed-in customer's approval, and removes prices for unapproved customers before answering. The browser never holds Flow credentials and never contacts Flow, SQL Connector or Almohaseb3.
 
-- New files: `src/pages/ProductDetails.tsx`, `src/components/store/*` (header, banner, category cards, product card, mobile bar), `src/components/admin/*` (sidebar layout and one file per section, split out of the 670-line `Admin.tsx`), `src/lib/flow/{types,client,mapper}.ts`, `src/lib/store/rules.ts` plus tests.
-- Route added: `/store/product/:id`.
-- One migration: new columns with defaults, seed categories, demo flags, updated `products` read policy (published only for customers, all for admins), updated `get_public_products()` and `validate_store_order()` to add the published / coming-soon checks.
-- Design tokens extended in `src/index.css` and `tailwind.config.ts`; no hard-coded colours in components.
+## 5. Orders: keep now, one system later
+
+- Now: the existing flow stays as is — order saved in Lovable Cloud with server-side price and stock checks, then WhatsApp handoff, managed in the admin. Checkout is moved behind one small order-submission interface with this as its only implementation.
+- Consequence to confirm: with demo products hidden and Flow not connected, customers have nothing to add to the cart, so no new orders arrive until Flow products are live. Existing orders remain manageable.
+- Later: when a verified Flow order API exists, a second implementation sends orders to Flow through the backend. A single switch selects which one is active, so both never run together. The Lovable `orders` table then becomes a read-only archive of past orders in admin.
+- Open point for Flow: today's server check prices orders from the Lovable `products` table. Orders for Flow products need Flow to confirm price and availability server-side; that depends on the Flow order or price-verification endpoint.
+
+## 6. Database changes
+
+- Required for this phase: none. No tables, columns or rows are added, changed or deleted.
+- Optional, held for your decision and not included by default: one small change making the legacy `products` table readable by admins only and making the order check reject legacy products, which closes the gap in section 1. I will not propose its final form until I can read your local Phase 2 migration, to avoid duplicating or contradicting it.
+- Please share the Phase 2 file, and the Phase 1 file if available, so this project's migration history can be reconciled before any future change.
+
+## 7. How customer security and orders are preserved
+
+- No change to sign-in, registration, password reset, approval statuses, admin roles, or any access rule or trigger.
+- `profiles`, `orders`, `user_roles`, `products`, `categories` rows are not modified.
+- Price protection stays server-side; the new design only adds a stricter path (prices come from the backend function after an approval check).
+- Admin order and approval code is moved into separate files without changing its queries.
+
+## 8. Exact files
+
+New:
+- `src/lib/flow/types.ts`, `catalogSource.ts`, `notConnectedSource.ts`
+- `src/lib/store/categories.ts` (available / coming-soon list), `src/lib/store/rules.ts` (who sees prices, what can be added to cart), `src/lib/store/orderSubmission.ts`
+- `src/components/store/StoreHeader.tsx`, `PromoBanner.tsx`, `CategoryCard.tsx`, `ProductCard.tsx`, `EmptyState.tsx`, `MobileBottomNav.tsx`
+- `src/pages/ProductDetails.tsx`, `src/pages/StoreCategory.tsx`
+- `src/components/admin/AdminLayout.tsx`, `OrdersSection.tsx`, `CustomersSection.tsx`, `FlowCatalogSection.tsx`, `DemoDataSection.tsx`
+- `src/test/storeRules.test.ts`
+
+Changed:
+- `src/pages/Store.tsx` (rebuilt on the catalog source), `src/pages/Admin.tsx` (reduced to layout + sections)
+- `src/components/CartSheet.tsx` (restyle, order-submission interface, empty state), `src/contexts/CartContext.tsx` (drop items not in the catalog)
+- `src/App.tsx` (two new routes), `src/index.css`, `tailwind.config.ts` (design tokens)
+- `src/components/ComingSoonSection.tsx`, `src/components/Header.tsx` (wording and links only)
+
+Not touched: `Auth.tsx`, `AdminAuth.tsx`, `ResetPassword.tsx`, `useAuth.ts`, all backend settings, migrations, Teryaq Flow, SQL Connector.
+
+## 9. Works immediately vs awaiting Flow
+
+| Feature | Status after this phase |
+|---|---|
+| Registration, approval, sign-in, password reset, session limit | Works (unchanged) |
+| New storefront layout, search bar, banners, category cards, coming-soon states, mobile navigation | Works, with empty states |
+| Admin: orders and customer approvals, exports | Works (unchanged logic) |
+| Product listing, product page content, prices | Awaiting Flow |
+| Catalog selection, names, images, categories, approved prices, publication | Awaiting Flow (managed there) |
+| Availability via SQL Connector | Awaiting Flow |
+| New customer orders | Awaiting Flow products; workflow kept ready |
+| Sending orders to Flow | Awaiting verified Flow order API |
+
+## 10. Scope and risks
+
+- Scope: about 20 new files and 9 changed files, frontend only; no database or backend changes; small tests for the price-visibility and cart rules; checked in the preview as an approved customer, a pending customer and an admin on a phone-size screen.
+- Risk: the live store will show no products and take no new orders once this is published, until Flow is connected. Publishing should be timed with that in mind.
+- Risk: Flow field names and endpoints are unknown, so the types may need adjusting when the specification arrives.
+- Risk: migration history in this project does not reflect Phase 1; applying further migrations before reconciling could conflict.
+- Risk: demo rows remain reachable by direct database calls from approved customers unless the optional change in section 6 is approved.
+- Risk: splitting the large admin file could regress orders or approvals; mitigated by moving the code without changing its queries and re-checking each section.
