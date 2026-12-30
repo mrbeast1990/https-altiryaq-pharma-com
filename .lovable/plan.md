@@ -42,9 +42,9 @@ Mobile:          bottom bar (المتجر / الأقسام / السلة / حسا
 | الطلبات | Unchanged logic: list, details, status changes, delete, Excel export, pagination |
 | موافقات العملاء | Unchanged logic: pending / approved / rejected, map link, Excel export, pagination |
 | كتالوج Teryaq Flow | Clearly labelled integration section: connection state "غير متصل", what Flow will manage (selection by Item_No, names, descriptions, images, categories, approved prices, publication, availability). No editing controls |
-| بيانات تجريبية (قديمة) | Read-only list of the 6 demo products and the demo category, labelled as test data not shown to customers. Add, edit, price and delete controls are removed |
+| بيانات تجريبية (قديمة) | The existing product and category tools (add, edit, reorder, delete, image upload) keep working as they do today, moved under a section clearly labelled as legacy test data that is not shown to customers and is not the store catalog |
 
-The current product/category add-edit forms are retired from the interface so Lovable holds no publication or pricing decisions.
+No working admin function is removed. The legacy tools only affect the old test rows; publication and authoritative prices belong to Flow.
 
 ## 4. Flow integration boundary (prepared, not connected)
 
@@ -81,7 +81,7 @@ New:
 - `src/lib/store/categories.ts` (available / coming-soon list), `src/lib/store/rules.ts` (who sees prices, what can be added to cart), `src/lib/store/orderSubmission.ts`
 - `src/components/store/StoreHeader.tsx`, `PromoBanner.tsx`, `CategoryCard.tsx`, `ProductCard.tsx`, `EmptyState.tsx`, `MobileBottomNav.tsx`
 - `src/pages/ProductDetails.tsx`, `src/pages/StoreCategory.tsx`
-- `src/components/admin/AdminLayout.tsx`, `OrdersSection.tsx`, `CustomersSection.tsx`, `FlowCatalogSection.tsx`, `DemoDataSection.tsx`
+- `src/components/admin/AdminLayout.tsx`, `OrdersSection.tsx`, `CustomersSection.tsx`, `FlowCatalogSection.tsx`, `LegacyCatalogSection.tsx` (existing product/category tools, moved as is)
 - `src/test/storeRules.test.ts`
 
 Changed:
@@ -99,13 +99,23 @@ Not touched: `Auth.tsx`, `AdminAuth.tsx`, `ResetPassword.tsx`, `useAuth.ts`, all
 | Registration, approval, sign-in, password reset, session limit | Works (unchanged) |
 | New storefront layout, search bar, banners, category cards, coming-soon states, mobile navigation | Works, with empty states |
 | Admin: orders and customer approvals, exports | Works (unchanged logic) |
+| Admin: legacy test product/category tools | Works (unchanged, labelled as test data) |
 | Product listing, product page content, prices | Awaiting Flow |
 | Catalog selection, names, images, categories, approved prices, publication | Awaiting Flow (managed there) |
 | Availability via SQL Connector | Awaiting Flow |
 | New customer orders | Awaiting Flow products; workflow kept ready |
 | Sending orders to Flow | Awaiting verified Flow order API |
 
-## 10. Scope and risks
+## 10. Delivery constraints
+
+- Built and checked in the development preview only; no publish or deploy to the live domain.
+- No database migrations and no changes to existing records. The optional change in section 6 is not part of this work.
+- Flow stays marked "غير متصل" everywhere until a real API is implemented.
+- No demo products, invented prices or fake stock in the storefront.
+- No unrelated changes.
+- Completion report will list: files changed, preview status, test results, unfinished integration work.
+
+## 11. Scope and risks
 
 - Scope: about 20 new files and 9 changed files, frontend only; no database or backend changes; small tests for the price-visibility and cart rules; checked in the preview as an approved customer, a pending customer and an admin on a phone-size screen.
 - Risk: the live store will show no products and take no new orders once this is published, until Flow is connected. Publishing should be timed with that in mind.
