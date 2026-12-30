@@ -10,6 +10,9 @@ import Auth from "./pages/Auth";
 import Admin from "./pages/Admin";
 import ResetPassword from "./pages/ResetPassword";
 import AdminAuth from "./pages/AdminAuth";
+import StoreCategory from "./pages/StoreCategory";
+import ProductDetails from "./pages/ProductDetails";
+import StoreLayout from "./components/store/StoreLayout";
 import { CartProvider } from "./contexts/CartContext";
 
 const queryClient = new QueryClient();
@@ -23,7 +26,11 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
-            <Route path="/store" element={<Store />} />
+            <Route path="/store" element={<StoreLayout />}>
+              <Route index element={<Store />} />
+              <Route path="category/:slug" element={<StoreCategory />} />
+              <Route path="product/:id" element={<ProductDetails />} />
+            </Route>
             <Route path="/auth" element={<Auth />} />
             <Route path="/auth/reset" element={<ResetPassword />} />
             <Route path="/admin/login" element={<AdminAuth />} />

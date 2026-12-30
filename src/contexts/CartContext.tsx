@@ -1,4 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { catalogSource } from "@/lib/flow/catalogSource";
+import { keepCatalogItems } from "@/lib/store/rules";
+import { toast } from "@/hooks/use-toast";
 
 export interface CartItem {
   id: string;
@@ -34,6 +37,32 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items]);
+
+  // Saved carts may hold products that are no longer in the published catalog
+  // (such as old test products): drop them. A failed check leaves the cart alone.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const status = await catalogSource.getStatus();
+        if (status.state === "error") return;
+        const products = status.state === "connected" ? await catalogSource.listProducts({}) : [];
+        if (cancelled) return;
+        const ids = products.map((p) => p.id);
+        setItems((prev) => {
+          const kept = keepCatalogItems(prev, ids);
+          if (kept.length === prev.length) return prev;
+          queueMicrotask(() =>
+            toast({ title: "تم تحديث السلة", description: "أُزيلت منتجات لم تعد معروضة في المتجر." }),
+          );
+          return kept;
+        });
+      } catch {
+        // keep the cart as is
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const addItem: CartContextValue["addItem"] = (item, qty = 1) => {
     setItems((prev) => {

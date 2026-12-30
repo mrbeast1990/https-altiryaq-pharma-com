@@ -40,6 +40,9 @@
     --pharmacy-gold: 45 90% 55%;
     --pharmacy-gold-light: 45 85% 90%;
 
+    --gradient-brand: linear-gradient(135deg, hsl(var(--pharmacy-green)), hsl(var(--pharmacy-emerald)));
+    --shadow-card: 0 6px 24px -14px hsl(var(--pharmacy-green) / 0.35);
+
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;

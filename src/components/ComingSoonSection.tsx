@@ -36,7 +36,7 @@ const ComingSoonSection = () => {
             </h2>
 
             <p className="text-muted-foreground leading-relaxed mb-8 max-w-lg mx-auto">
-              تصفّح منتجاتنا، أضف ما تحتاج للسلة، وأرسل طلبك مباشرة عبر واتساب ليصلك أينما كنت.
+              تصفّح أقسام المتجر بتصميمه الجديد. تُضاف المنتجات تباعًا، ويُرسل الطلب مباشرة إلى الصيدلية عبر واتساب.
             </p>
 
             <Button asChild size="lg" className="bg-primary hover:bg-primary/90 gap-2 text-base">

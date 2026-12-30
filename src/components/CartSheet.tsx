@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { z } from "zod";
 import { toast } from "@/hooks/use-toast";
+import { activeOrderSubmission } from "@/lib/store/orderSubmission";
 
 const PHONE = "218915938155";
 
@@ -68,20 +69,20 @@ const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
       subtotal: Number((i.price * i.quantity).toFixed(2)),
     }));
 
-    const { error: insertError } = await supabase.from("orders").insert({
-      user_id: user.id,
-      customer_name: name.trim(),
-      customer_phone: phone.trim(),
-      customer_address: address.trim(),
+    const result = await activeOrderSubmission.submit({
+      userId: user.id,
+      customerName: name.trim(),
+      customerPhone: phone.trim(),
+      customerAddress: address.trim(),
       notes: notes.trim() || null,
       total: Number(total.toFixed(2)),
       items: orderItems,
     });
 
-    if (insertError) {
+    if (!result.ok) {
       toast({
         title: "تعذّر حفظ الطلب",
-        description: insertError.message,
+        description: result.message,
         variant: "destructive",
       });
       return; // Do NOT clear cart, do NOT open WhatsApp
@@ -126,14 +127,17 @@ const CartSheet = ({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
 
         {items.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-            <ShoppingBag className="h-16 w-16 opacity-30" />
-            <p>السلة فارغة</p>
+            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent">
+              <ShoppingBag className="h-10 w-10 text-primary" />
+            </span>
+            <p className="font-bold text-foreground">السلة فارغة</p>
+            <p className="max-w-xs text-center text-sm">ستتمكن من إضافة المنتجات إلى السلة فور نشرها في المتجر.</p>
           </div>
         ) : step === "cart" ? (
           <>
             <div className="flex-1 overflow-y-auto space-y-3 py-4">
               {items.map((i) => (
-                <div key={i.id} className="flex gap-3 p-3 border rounded-lg">
+                <div key={i.id} className="flex gap-3 rounded-2xl border bg-card p-3 shadow-card">
                   <div className="w-16 h-16 bg-muted rounded overflow-hidden flex-shrink-0">
                     {i.image_url && <img src={i.image_url} alt={i.name} className="w-full h-full object-cover" />}
                   </div>
