@@ -1,88 +1,95 @@
-## نظرة عامة
-تنفيذ ثلاث مجموعات من التحسينات: حفظ الطلبات في قاعدة البيانات، تشديد الأمان على الأسعار وإضافة استرجاع كلمة المرور، وتطوير لوحة الإدارة بالترقيم وتبويب الطلبات والتصدير إلى Excel.
+## Overview
 
----
+Rebuild the customer store at `/store` into a modern, mobile-first Arabic RTL pharmacy shop, restructure the admin panel into clearly separated areas, and add a typed (not yet connected) integration layer for Teryaq Flow. Sign-in, customer approval, existing accounts, orders and records stay as they are. Nothing is published to altiryaq-pharma.com until you approve it.
 
-## 1. حفظ الطلبات في قاعدة البيانات
+## What I found in the project today
 
-### تغييرات قاعدة البيانات (Migration)
-- إنشاء جدول `public.orders`:
-  - `id`, `user_id`, `customer_name`, `customer_phone`, `customer_address`, `notes`
-  - `total` (numeric)، `items` (jsonb يحوي قائمة المنتجات: id, name, price, quantity, subtotal)
-  - `status` (enum: `new`, `processing`, `completed`, `cancelled`) افتراضي `new`
-  - `created_at`, `updated_at` + Trigger للتحديث
-- تفعيل RLS:
-  - المستخدم المعتمد يستطيع إدراج طلب خاص به فقط (`auth.uid() = user_id`).
-  - المستخدم يرى طلباته فقط.
-  - المدير يرى ويُحدّث ويحذف كل الطلبات (`has_role(auth.uid(), 'admin')`).
-- إنشاء فهرس على `created_at DESC` و `user_id`.
+- Store page requires sign-in; only approved customers (and admins) can read prices. Prices are protected in the database, not just hidden on screen.
+- Orders are saved to the database, re-priced and stock-checked on the server, then handed off to WhatsApp.
+- Database currently holds 1 category ("لاروش بوسي") with 4 products, 2 uncategorised products, 6 orders, 8 customer profiles (6 approved, 2 pending).
+- Admin panel: one page with four tabs (products, categories, users, orders), pagination and Excel export.
+- No product details page, no category cards, no banners, no unit field, no publish/unpublish state, no "coming soon" state for categories.
 
-### تعديل `src/components/CartSheet.tsx`
-- داخل `handleSend` يصبح async:
-  1. التحقق من `user` و `isApproved`، وإلا إظهار رسالة وإيقاف العملية.
-  2. `INSERT` في جدول `orders` مع كامل البيانات.
-  3. **فقط** عند نجاح الـ insert: فتح رابط واتساب، ثم `clear()`، ثم إغلاق السلة.
-  4. عند الفشل: toast بالخطأ، **عدم** مسح السلة، **عدم** فتح واتساب.
+## 1. Storefront redesign (`/store`)
 
----
+```text
+Header:   logo | search | account menu | cart (count)
+Banner:   promotional slides (designed panels in brand green, no stock photos)
+Categories:
+  available   -> الكوزمتك | مستلزمات الأطفال | الفيتامينات والمكملات
+  coming soon -> shown dimmed with gold "قريبًا" badge, not clickable for purchase
+Products: featured row, then grid with category filter + search + offers
+Product page: /store/product/:id  (image, name, description, unit, price, availability, quantity, add to cart)
+Cart:     existing slide-over, restyled; order flow unchanged
+Mobile:   bottom bar (المتجر / الأقسام / السلة / حسابي)
+```
 
-## 2. تشديد الأمان وإضافة استرجاع كلمة المرور
+- Keeps the saved look: Cairo font, green/white/gray, gold only for "قريبًا" badges, full RTL.
+- Customers awaiting approval keep seeing products without prices and the "حسابك قيد المراجعة" state.
+- Proposed coming-soon categories (editable later in admin): الأدوية، العناية الشخصية، المستلزمات الطبية، العناية بالشعر.
+- The landing page at `/` stays; only its links into the store are aligned.
 
-### إخفاء `price` عن غير المعتمدين على مستوى قاعدة البيانات
-الحل التقني (RLS لا يمنع أعمدة، لذا نستخدم نمط View + سياسة مقيّدة):
+## 2. Database changes (additive only, nothing deleted)
 
-1. تعديل سياسة SELECT الحالية على `products`:
-   - حذف `Anyone can view products`.
-   - سياسة جديدة: المستخدم يقرأ كل الأعمدة فقط إذا `public.is_approved(auth.uid())` أو `public.has_role(auth.uid(), 'admin')`.
-2. إنشاء `public.products_public` كـ View (`security_invoker=on`) يستثني `price` و `original_price` ويُتاح للجميع (`anon`, `authenticated`).
-3. تحديث `src/pages/Store.tsx`:
-   - المستخدم غير المسجّل أو غير المعتمد → القراءة من `products_public` (بدون أسعار).
-   - المستخدم المعتمد والمدير → القراءة من `products` (مع الأسعار).
+- `categories`: add `status` (available / coming_soon), `description`, `icon`, `is_demo`.
+- `products`: add `unit`, `is_published`, `is_demo`, `flow_product_id` (empty until Flow is connected).
+- Insert the three available categories and the coming-soon ones.
+- Mark the existing category and all 6 existing products as demo. They stay visible in the store so it is not empty, and are labelled "تجريبي" in admin only.
+- Rules enforced on the server, not just on screen:
+  - customers only see published products;
+  - an order is rejected if any item is unpublished or belongs to a coming-soon category.
+- Existing orders, profiles, roles and access rules are untouched.
 
-### استرجاع كلمة المرور في `src/pages/Auth.tsx`
-- إضافة Tab/رابط "نسيت كلمة المرور؟" يفتح نموذجاً مبسطاً يطلب البريد ويستدعي:
-  ```
-  supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/reset` })
-  ```
-- إنشاء صفحة جديدة `src/pages/ResetPassword.tsx` تستقبل المستخدم بعد الضغط على رابط البريد، تعرض حقلَي كلمة مرور جديدة وتأكيد، وتستدعي `supabase.auth.updateUser({ password })`.
-- إضافة المسار `/auth/reset` في `src/App.tsx`.
-- يتطلب تفعيل قوالب البريد المخصصة عبر Lovable Cloud (سأقوم بذلك بعد موافقتك تلقائياً).
+## 3. Admin redesign (`/admin`)
 
----
+Sidebar layout, split into two labelled groups:
 
-## 3. تطوير لوحة الإدارة `src/pages/Admin.tsx`
+| Group | Section | State |
+|---|---|---|
+| يعمل الآن | الطلبات (status changes, details, Excel export) | Operational |
+| يعمل الآن | موافقات العملاء (pending / approved / rejected, map link, export) | Operational |
+| يعمل الآن | النشر في المتجر (publish / unpublish, customer-facing name, description, image, category, unit, availability, order) | Operational, manual |
+| يعمل الآن | الأقسام (available / coming soon, order) | Operational |
+| Teryaq Flow | حالة الربط | Shows "غير متصل" — no fake data |
+| Teryaq Flow | كتالوج Flow والأسعار المعتمدة | Disabled placeholder explaining it awaits Flow |
 
-### الترقيم (Pagination)
-- استخدام `range()` من Supabase مع `count: 'exact'` لكل من المنتجات والمستخدمين والطلبات.
-- ثابت `PAGE_SIZE = 20`.
-- مكوّن `Pagination` من `src/components/ui/pagination.tsx` لكل تبويب.
-- حالة منفصلة لكل تبويب: `productsPage`, `usersPage`, `ordersPage`.
+Until Flow is connected, price stays editable manually in Lovable and is labelled as a temporary manual price. Demo items carry a "تجريبي" badge.
 
-### تبويب جديد "الطلبات الواردة"
-- إضافة `<TabsTrigger value="orders">` مع عدّاد للطلبات الجديدة (`status = new`).
-- لكل طلب: اسم العميل، الهاتف، العنوان، الإجمالي، التاريخ، قائمة المنتجات (قابلة للطي)، وأزرار لتغيير `status` (جديد → قيد المعالجة → مكتمل / ملغى).
+## 4. Flow integration layer (prepared, not connected)
 
-### زر التصدير إلى Excel
-- تثبيت مكتبة `xlsx` (SheetJS).
-- زر "تصدير الطلبات" وزر "تصدير المستخدمين" داخل التبويب المناسب.
-- يجلب كل البيانات (وليس الصفحة فقط) ويولّد ملف `.xlsx` مع أعمدة عربية واضحة عبر `XLSX.utils.json_to_sheet` ثم `XLSX.writeFile`.
+- New folder `src/lib/flow/` with:
+  - types for a published product (Flow id, customer-facing name, description, image, category, approved price, unit, availability) and category;
+  - a client interface for `/api/store/v1` with a single "not configured" implementation that reports the connection as unavailable — it makes no network calls and returns no made-up data;
+  - a mapper from the Flow product shape to the store's product row.
+- The store never talks to SQL Connector or Almohaseb3; only Flow would be called, and only from the backend once you provide the real endpoint list and credentials.
+- Exact endpoint paths under `/api/store/v1` are left unset because I have no Flow specification. Send it when available and I will fill them in.
 
----
+## 5. Checks
 
-## القسم التقني المختصر
+- Small automated tests for: coming-soon categories cannot be bought from; unapproved customers get no price and cannot order.
+- Walk through the store as an approved customer and as a pending one in the preview, on a phone-size screen, and open each admin section.
 
-| البند | الملف/المكان |
+## Operational vs awaiting Flow (after this work)
+
+| Feature | Status |
 |---|---|
-| جدول orders + RLS + enum | Migration جديدة |
-| تشديد سياسة products SELECT | Migration |
-| products_public view | Migration |
-| إدراج الطلب قبل واتساب | `CartSheet.tsx` |
-| استرجاع كلمة المرور | `Auth.tsx` + `ResetPassword.tsx` + `App.tsx` |
-| ترقيم + تبويب طلبات + تصدير | `Admin.tsx` + مكتبة `xlsx` |
+| Registration, approval, sign-in, password reset, 24h session | Operational (unchanged) |
+| Browsing, search, categories, product page, cart | Operational |
+| Orders saved + WhatsApp handoff, admin order management | Operational |
+| Manual product publishing and pricing in admin | Operational (temporary source) |
+| Catalog selection and approved prices from Teryaq Flow | Awaiting Flow API |
+| Stock/availability sync from Flow | Awaiting Flow API |
+| Sending store orders to Flow | Awaiting Flow API |
 
-### نقاط حرجة
-- `clear()` للسلة **لن** يُستدعى إلا بعد نجاح insert في جدول orders.
-- View `products_public` يمنع تسريب الأسعار حتى من خلال طلبات HTTP المباشرة.
-- التصدير يتم على جانب العميل (لا حاجة لـ Edge Function).
+## Out of scope
 
-هل أبدأ بالتنفيذ؟
+- No changes to Teryaq Flow or SQL Connector.
+- No deletion of existing products, categories, customers or orders.
+- No publishing to the live domain without your explicit approval.
+
+## Technical details
+
+- New files: `src/pages/ProductDetails.tsx`, `src/components/store/*` (header, banner, category cards, product card, mobile bar), `src/components/admin/*` (sidebar layout and one file per section, split out of the 670-line `Admin.tsx`), `src/lib/flow/{types,client,mapper}.ts`, `src/lib/store/rules.ts` plus tests.
+- Route added: `/store/product/:id`.
+- One migration: new columns with defaults, seed categories, demo flags, updated `products` read policy (published only for customers, all for admins), updated `get_public_products()` and `validate_store_order()` to add the published / coming-soon checks.
+- Design tokens extended in `src/index.css` and `tailwind.config.ts`; no hard-coded colours in components.
